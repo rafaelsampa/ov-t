@@ -1,0 +1,52 @@
+\section{Conclusão e Trabalhos Futuros}
+\label{sec:conclusao}
+
+\subsection{Resultados obtidos}
+\label{sec:conc_resultados}
+
+Este trabalho partiu da pergunta de como estabelecer um \textit{benchmarking} de cifras leves em \textit{hardware} real que incorpore as especificidades microarquiteturais do dispositivo. Para o Ascon-AEAD128 no ESP32, as medições levaram aos seguintes resultados:
+
+\begin{itemize}
+    \item \textbf{A posição das funções no binário altera o custo do mesmo código.} Com o código na \textit{flash}, o deslocamento das permutações elevou a cifração de 16 \textit{bytes} a 3,1 vezes o custo original. O enchimento de 16\,KB, que reproduz o mapeamento do \textit{cache}, restaurou o valor com diferença de até 10 ciclos, e a execução na IRAM eliminou o efeito, o que situa a causa no mapeamento do \textit{cache}, e não na cifra.
+    \item \textbf{O estado do \textit{cache} reordena as implementações.} Com o \textit{cache} frio, o custo passa a acompanhar o tamanho do código: as implementações de 28.761 a 46.593 \textit{bytes} custam de 31 a 43 vezes o valor na IRAM, contra 3,2 vezes na \texttt{esp32}, de 1.192 \textit{bytes}, e a \texttt{ref}, a mais lenta com \textit{cache} quente, passa à frente da \texttt{opt64} e da \texttt{opt32}.
+    \item \textbf{A frequência separa os dois regimes.} Com o \textit{cache} quente, o número de ciclos varia no máximo 4 ciclos entre 80 e 240\,MHz, fora do efeito de posição, e o tempo cai com o inverso da frequência; com o \textit{cache} frio, o tempo da \texttt{ref} fica entre 2,31 e 2,41\,ms, porque o gargalo passa à \textit{flash}.
+    \item \textbf{Em mensagens curtas, o custo fixo domina.} Com 16 \textit{bytes} de texto claro, a operação sem texto responde por 79\% a 84\% do total, e as duas aplicações de $p_a$, por 37\% a 48\%; mesmo com 1.024 \textit{bytes}, o custo por \textit{byte} excede o marginal em 6\% a 8\%.
+    \item \textbf{A medição é estável, repetível e confirmada externamente.} A mediana coincidiu com o mínimo em 173 de 196 pontos, as 112 linhas do cenário base repetiram mínimo e mediana em duas datas, e o osciloscópio confirmou o contador interno com diferença de 5 ciclos.
+\end{itemize}
+
+Esses resultados respondem à pergunta de pesquisa: no ESP32, um número de desempenho do ASCON só é comparável quando acompanhado da memória de execução do código, do estado do \textit{cache}, da frequência e, se o código executa da \textit{flash}, da posição das funções no binário. O mesmo mecanismo condiciona a avaliação de vazamento por canal lateral: no teste de tempo, a expulsão de linhas do \textit{cache} por código externo à cifra produziu valores de $|t|$ entre 850 e 14.000, que seriam lidos como vazamento, efeito ausente na IRAM. A caracterização de desempenho é, assim, condição para que uma futura avaliação por TVLA seja interpretável nessa plataforma.
+
+\subsection{Limitações e trabalhos futuros}
+\label{sec:limitacoes}
+
+A proposta deste trabalho previa medir o consumo elétrico do chip e avaliar o vazamento de energia por TVLA. Esta subseção apresenta as razões técnicas da retirada desses itens, os limites dos resultados obtidos e os requisitos para a continuação.
+
+\subsubsection{Avaliação de vazamento de energia}
+\label{sec:lim_tvla}
+
+O TVLA é um experimento com requisitos próprios de instrumentação e de validação. Ele exige milhares de traços de consumo digitalizados, alinhados entre si e capturados de forma automatizada (Seção~\ref{sec:fund_psc}). Como referência de escala, os ataques de consumo contra essa mesma linha de revisão do ESP32 usaram 60 mil e 300 mil medições \cite{abdellatif2023unlimited}. O teste exige também um controle positivo, isto é, uma implementação sabidamente vulnerável, que demonstre que a bancada detecta vazamento antes que a ausência dele seja interpretada.
+
+A instrumentação disponível não atendeu ao primeiro requisito. O osciloscópio do laboratório é analógico (Minipa MO-1222, 20\,MHz) e exibe o sinal sem digitalizá-lo nem armazená-lo. O osciloscópio digital citado na proposta, o Minipa MVB-DSO, pertence a outro laboratório da universidade e foi obtido por empréstimo. Nesse instrumento, o painel salva formas de onda somente na memória interna, sem exportação numérica, e a transferência de traços ao computador depende da conexão USB e do \textit{software} de comunicação do fabricante \cite{minipa_mvbdso}. Nas tentativas realizadas, o instrumento alternou entre as indicações de dispositivo externo conectado e desconectado, e a comunicação com o computador não se estabeleceu; a causa da falha (cabo, \textit{driver} ou o próprio instrumento) não foi isolada. Sem captura automatizada, coletar milhares de traços manualmente é inviável. A captura exige um osciloscópio com exportação de traços em lote ou uma plataforma dedicada à análise de canal lateral, como o ChipWhisperer \cite{oflynn2014chipwhisperer}, que reúne a aquisição dos traços e o controle do dispositivo alvo em uma única bancada.
+
+A medição de corrente exige, além disso, um resistor \textit{shunt} no caminho de alimentação do chip. Na placa ESP32-DevKitC, a alimentação de 3,3\,V passa por um regulador linear e por capacitores de desacoplamento \cite{espressif_devkitc}, que filtram as variações rápidas de corrente; medir na entrada USB de 5\,V incluiria o regulador e o conversor USB-serial no sinal. Como havia uma única placa disponível, a modificação do caminho de alimentação não foi feita. Por esses motivos, a energia por operação, a SPA das fases e o TVLA não foram medidos. Este trabalho não permite afirmar nada sobre o vazamento de energia do ASCON no ESP32: não há evidência de vazamento nem evidência de ausência de vazamento, porque a medição não foi realizada.
+
+O requisito decisivo é a captura automatizada: a modificação da placa e o controle positivo dependem de uma bancada capaz de registrar milhares de traços, e esse equipamento não estava disponível no laboratório. Por isso, a avaliação de vazamento foi delimitada como trabalho futuro, e o trabalho concentrou-se na caracterização das variáveis de execução, que é pré-requisito dela (Seção~\ref{sec:discussao}).
+
+A continuação requer a plataforma de captura e uma segunda placa com o \textit{shunt} inserido após o regulador. O restante da bancada já está disponível. O \textit{build} de verificação fornece um pulso de disparo por operação; a decomposição por fases indica as janelas de tempo a observar, como os 1.903 ciclos de uma aplicação de $p_a$ na \texttt{ref}, cerca de 7,9\,$\mu$s a 240\,MHz e 23,8\,$\mu$s a 80\,MHz; e a execução na IRAM oferece o tempo de execução estável que o alinhamento dos traços exige.
+
+\subsubsection{Teste de vazamento de tempo}
+\label{sec:lim_tempo}
+
+O teste de vazamento de tempo (Seções~\ref{sec:met_variaveis} e~\ref{sec:res_memoria}) não é reportado como evidência sobre a cifra, pois o procedimento teve dois defeitos. Primeiro, apenas a classe aleatória executava o gerador de dados antes da medição, o que introduziu em uma das classes o efeito do \textit{cache} descrito na Seção~\ref{sec:res_memoria}. Segundo, o controle positivo, uma comparação com saída antecipada que deveria vazar, foi removido pelo compilador, que eliminou uma chamada sem efeito colateral; sem esse controle, a sensibilidade do teste não fica demonstrada, e o resultado na IRAM constitui apenas ausência de evidência. A correção consiste em executar o gerador nas duas classes e impedir que o compilador elimine o controle positivo.
+
+\subsubsection{Demais limitações}
+
+\begin{itemize}
+    \item \textbf{Uma placa e uma configuração de compilação:} os resultados valem para um chip (revisão de silício v3.1), um compilador e o nível \texttt{-O2}. Os dados do NIST no ESP8266 mostram que o nível de otimização altera muito o custo em processadores Xtensa \cite{nist_lwc_bench}, o que o torna a próxima variável a incluir.
+    \item \textbf{Outras arquiteturas:} o ESP32-S3, com núcleo Xtensa LX7, e as linhas RISC-V da Espressif, como o ESP32-C3 medido em \cite{bachmann2023ascon}, não foram avaliados. Executar o mesmo \textit{firmware} nesses chips isolaria o efeito da microarquitetura com o código fixo.
+\end{itemize}
+
+\subsection{Conclusões}
+\label{sec:conc_final}
+
+Os cinco objetivos específicos foram cumpridos: o estado da arte foi mapeado nas Seções~\ref{sec:fundamentacao} e~\ref{sec:relacionados}; a bancada, as medições e a decomposição por fases, nas Seções~\ref{sec:methodology} e~\ref{sec:resultados}; e as variáveis a controlar e os requisitos de instrumentação, nas Seções~\ref{sec:discussao} e~\ref{sec:limitacoes}. A etapa seguinte é a avaliação de vazamento de energia, para a qual a bancada, o pulso de disparo por operação e as janelas de tempo de cada fase já estão disponíveis.

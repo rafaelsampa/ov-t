@@ -1,0 +1,13 @@
+\section{Resultados Esperados}
+\label{sec:resultados}
+
+%rafael, você seguiu o roteiro, o que garantiu uma seção com pés no chão e escopo bem definido.
+%rafael, a única intervenção estrutural que fiz foi incluir a menção ao vazamento estatístico (TVLA), para manter a coerência com a Metodologia e a Proposta. Se você promete medir a segurança lá atrás, o resultado esperado tem que refletir essa medição. Também refinei o vocabulário ("artefato", "infraestrutura metodológica", "absorção").
+
+O principal artefato resultante deste trabalho será um ambiente de testes funcional e documentado para o microcontrolador ESP32, integrando a bancada de instrumentação e o \textit{firmware} orquestrador. Esse ambiente constitui a infraestrutura metodológica necessária para a extração controlada e repetível das métricas físicas do ASCON.
+
+A partir dessa infraestrutura, projeta-se a obtenção de um mapeamento empírico do consumo energético, do tempo de execução e do vazamento estatístico (via TVLA) nas operações de cifragem e decifragem. Os resultados comporão um conjunto de medições documentado, correlacionando o perfil paramétrico e a suscetibilidade a PSC às configurações do microcontrolador e às quatro fases do modo AEAD (inicialização, absorção de dados associados, cifragem e finalização). Espera-se, com isso, identificar de forma conclusiva quais etapas impõem maior exposição física na microarquitetura Xtensa LX6.
+
+A contribuição central é a caracterização física controlada do ASCON na microarquitetura Xtensa LX6, incluindo a identificação das fases do modo AEAD de maior exposição e a avaliação de vazamento por meio do TVLA.
+
+As entregas compreendem o ambiente de medição, o conjunto de traços elétricos e a identificação das fases de maior exposição física. A exploração de um ataque de canal lateral com extração completa de chave e o projeto de contramedidas no código (como \textit{masking} ou \textit{hiding}) constituem desdobramentos para trabalhos futuros.

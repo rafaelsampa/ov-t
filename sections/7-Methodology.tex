@@ -1,0 +1,132 @@
+\section{Metodologia}
+\label{sec:methodology}
+
+Este trabalho é uma pesquisa aplicada e experimental: o custo do ASCON foi medido em \textit{hardware} real, sob condições controladas e documentadas, de modo que cada medição possa ser repetida na mesma bancada. A Seção~\ref{sec:met_bancada} descreve a bancada e os experimentos, e a Seção~\ref{sec:met_metricas}, as métricas e os fatores com que os resultados são expressos.
+
+\subsection{Bancada e experimentos}
+\label{sec:met_bancada}
+
+A plataforma é uma placa ESP32-DevKitC com módulo ESP-WROOM-32. A ferramenta de gravação identificou o circuito integrado como ESP32-D0WD-V3, revisão de silício v3.1 \cite{espressif_errata}, diferente do ESP32-D0WDQ6 indicado na proposta deste trabalho; a arquitetura é a mesma, com dois núcleos Xtensa LX6 \cite{espressif2024esp32}. A placa foi alimentada e lida pela porta USB de um \textit{notebook}, como mostra a Figura~\ref{fig:bancada}. A Tabela~\ref{tab:bancada} reúne o \textit{hardware} e o \textit{software} da bancada. Cada \textit{build}, isto é, cada ambiente de compilação do PlatformIO com opções próprias, gerou um binário independente; a bancada usou 19 deles, descritos nas Seções~\ref{sec:met_impl} e~\ref{sec:met_variaveis}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{images/bancada_medicao.pdf}
+    \caption{Bancada de medição. O \textit{notebook} compila e grava o \textit{firmware} e recebe os resultados pela serial, pela mesma conexão USB que alimenta a placa. O tempo de cada operação é medido no próprio chip pelo contador de ciclos CCOUNT (Seção~\ref{sec:met_ciclos}). No \textit{build} de verificação, o pino de entrada e saída de uso geral GPIO4 permanece em nível alto durante cada cifração, e o osciloscópio mede a largura do pulso (Seção~\ref{sec:met_osc}). A montagem não tem resistor \textit{shunt}, e a corrente da placa não foi medida.}
+    \label{fig:bancada}
+    \small{Fonte: Elaborada pelo autor (2026).}
+\end{figure}
+
+\begin{table}[H]
+\caption{\textit{Hardware} e \textit{software} da bancada}
+\label{tab:bancada}
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+Componente & Especificação \\
+\midrule
+Placa & ESP32-DevKitC, módulo ESP-WROOM-32 \\
+Circuito integrado & ESP32-D0WD-V3, revisão de silício v3.1 \\
+Processador & dois núcleos Xtensa LX6 \\
+Memória \textit{flash} & modo DIO (\textit{Dual I/O}), 40\,MHz \\
+\textit{Framework} & ESP-IDF (\textit{Espressif IoT Development Framework}) 6.1.0 \\
+Compilação & PlatformIO, plataforma \texttt{espressif32} 7.1.3 \\
+Compilador & GCC 15.2.0, nível de otimização \texttt{-O2} \\
+Osciloscópio & Minipa MVB-DSO, dois canais, 50\,MHz de banda \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\small{Fonte: Elaborada pelo autor (2026).}
+\end{table}
+
+\subsubsection{Implementações avaliadas}
+\label{sec:met_impl}
+
+Foram avaliadas quatro implementações do Ascon-AEAD128 publicadas no repositório oficial dos autores do algoritmo \cite{ascon_c}, sem alteração no código da cifra: \texttt{ref}, a implementação de referência, escrita para clareza e portabilidade; \texttt{opt64}, otimizada para processadores de 64 \textit{bits}; \texttt{opt32}, otimizada para processadores de 32 \textit{bits}; e \texttt{esp32}, escrita para o ESP32. Como o ASCON opera sobre palavras de 64 \textit{bits} e o Xtensa LX6 é um processador de 32 \textit{bits}, a comparação entre elas mede quanto a adequação do código à arquitetura altera o custo. Os aceleradores criptográficos em \textit{hardware} do ESP32 não foram usados, de modo que todo o processamento recaiu sobre o núcleo.
+
+Antes de qualquer medição, o \textit{firmware} executou no próprio chip os 1.089 vetores de teste oficiais (\textit{Known Answer Tests}, KAT) do Ascon-AEAD128, conferindo a cifração, a decifração e a rejeição de uma \textit{tag} adulterada em cada vetor. Uma única falha interrompia a execução, para que nenhum número fosse registrado a partir de uma implementação incorreta.
+
+\subsubsection{Medição de ciclos}
+\label{sec:met_ciclos}
+
+O tempo de cada operação foi medido pelo registrador CCOUNT do Xtensa, que conta ciclos do \textit{clock} da CPU e é lido pelo próprio núcleo, sem acesso a periféricos \cite{espidf_guide}. O custo da própria leitura, de 2 ciclos, foi medido no início de cada execução e descontado. Para isolar a operação medida, o \textit{firmware} adotou três controles:
+
+\begin{enumerate}
+    \item \textbf{Núcleo dedicado:} a tarefa de medição foi fixada no núcleo 1 no momento da criação. O FreeRTOS do ESP-IDF escalona tarefas nos dois núcleos, e a tarefa principal da aplicação, criada pelo sistema, executa no núcleo 0 \cite{espidf_guide}.
+    \item \textbf{Seção crítica:} cada repetição foi executada dentro de uma seção crítica. No ESP-IDF, a seção crítica impede a troca de tarefas e mascara as interrupções do núcleo que a chamou, com exceção das de alta prioridade \cite{espidf_guide}.
+    \item \textbf{Frequência fixa:} cada uma das frequências que a CPU obtém do circuito de sincronização de fase (\textit{Phase-Locked Loop}, PLL), 80, 160 e 240\,MHz \cite{espressif2024esp32}, correspondeu a um \textit{build} próprio, sem ajuste dinâmico durante a execução. Os \textit{builds} base usaram 240\,MHz, a frequência máxima do chip e a mesma adotada por \cite{bachmann2023ascon} e \cite{weatherley_lwc}.
+\end{enumerate}
+
+A chave, o \textit{nonce}, a mensagem e os dados associados foram preenchidos por um gerador congruencial linear, que obtém cada valor do anterior pela recorrência $x_{n+1} = (1664525\,x_n + 1013904223) \bmod 2^{32}$, com as constantes de \cite{press1992numerical}. Como cada campo parte de uma semente fixa, todas as execuções processaram os mesmos dados. Os dados associados tiveram 16 \textit{bytes}, um bloco do Ascon-AEAD128. O texto claro teve 0, 16, 64, 128, 256, 512 e 1.024 \textit{bytes}: o tamanho zero mede o custo que independe do texto claro (inicialização, dados associados e finalização), 16 \textit{bytes} correspondem a um único bloco, e os tamanhos maiores mostram o custo por \textit{byte} se aproximando do regime de mensagens longas. Cada ponto descartou 10 execuções de aquecimento e registrou 1.000 medições, resumidas conforme a Seção~\ref{sec:met_metricas}.
+
+\subsubsection{Cenários do experimento}
+\label{sec:met_variaveis}
+
+Sobre o cenário base, isto é, as quatro implementações com o código na \textit{flash} e na IRAM, \textit{cache} quente e 240\,MHz, quatro variáveis de arquitetura foram manipuladas da seguinte forma:
+
+\begin{itemize}
+    \item \textbf{Memória de execução do código:} cada implementação foi compilada em duas versões, com o código da cifra na \textit{flash}, acessada pelo \textit{cache}, e com todas as funções da cifra na IRAM. A posição das funções foi conferida pelos endereços no binário.
+    \item \textbf{Posição no binário:} um \textit{build} auxiliar da \texttt{ref} inseriu 1, 4, 8 e 16\,KB de enchimento na seção de código antes das permutações, deslocando-as em relação ao resto do programa sem alterar o código da cifra.
+    \item \textbf{Estado do \textit{cache}:} no modo de \textit{cache} frio, o \textit{firmware} leu 64\,KB da \textit{flash}, o dobro do \textit{cache}, antes de cada operação, e registrou 200 medições por ponto. O custo de uma falta de \textit{cache} foi estimado pela leitura de linhas de 32 \textit{bytes} ainda ausentes do \textit{cache}.
+    \item \textbf{Frequência de \textit{clock}:} \texttt{ref}, \texttt{opt64} e \texttt{esp32} foram medidas a 80, 160 e 240\,MHz, com a frequência conferida pelo próprio \textit{firmware} contra o temporizador do sistema.
+\end{itemize}
+
+O custo de uma cifração também foi decomposto nas fases do modo AEAD. As permutações $p_a$ e $p_b$ foram medidas isoladamente, e a cifração foi medida em uma grade de 25 combinações de 0 a 64 \textit{bytes} de texto claro e de dados associados, com 200 medições por ponto. Um modelo aditivo, com custo fixo, custo por bloco de dados associados e custo por bloco de texto claro, foi ajustado a essa grade para decompor o custo nas fases da Figura~\ref{fig:aead_etapas}.
+
+Como complemento, o \textit{firmware} aplicou à contagem de ciclos o teste $t$ de Welch entre entradas fixas e aleatórias, segundo a metodologia \textit{dudect} \cite{reparaz2017dude}, com 100 mil medições por teste; o critério é o mesmo do TVLA, $|t|$ acima de 4,5 (Seção~\ref{sec:fund_psc}).
+
+\subsubsection{Verificação externa do tempo}
+\label{sec:met_osc}
+
+Para conferir o contador interno com um instrumento independente, um \textit{build} de verificação, com a \texttt{ref} na IRAM, cifrou 16 \textit{bytes} em laço contínuo após o autoteste. O pino GPIO4 permaneceu em nível alto durante cada cifração, seguida de uma pausa de 100\,$\mu$s. O pulso foi observado no osciloscópio digital da Tabela~\ref{tab:bancada}, com ponta de prova em atenuação 10X. A ponta foi verificada antes no sinal de calibração do próprio instrumento, que indicou amplitude de 3,00\,V e frequência de 1,00\,kHz. O disparo foi configurado na borda de subida, com nível de 1,60\,V, e a largura positiva do pulso foi lida pela função de medição automática.
+
+\subsubsection{Execução e registro}
+\label{sec:met_registro}
+
+Um \textit{script} gravou cada configuração na placa, capturou a saída serial e consolidou os resultados em arquivos CSV, junto com as condições de cada execução: versão do ESP-IDF, revisão do chip, nível de otimização, modo e frequência da \textit{flash} e frequência medida da CPU. As oito configurações base (quatro implementações, \textit{flash} e IRAM) foram medidas em duas datas, com seis dias de intervalo e o mesmo \textit{firmware}, para verificar a repetibilidade.
+
+\subsection{Métricas e fatores}
+\label{sec:met_metricas}
+
+As métricas foram escolhidas entre as que os trabalhos relacionados reportam (Tabela~\ref{tab:relacionados}), para que os resultados possam ser postos ao lado dos publicados, e completadas pelas que a análise da arquitetura exigiu. A terminologia do experimento segue \cite{jain1991art}: métrica é a grandeza medida, fator é a variável controlada e nível é cada valor que um fator assume. Foram registradas seis métricas de desempenho e duas de ocupação de memória (\textit{memory footprint}):
+
+\begin{enumerate}
+    \item \textbf{Ciclos por operação ($C$):} ciclos do \textit{clock} da CPU consumidos por uma cifração ou decifração, lidos pelo CCOUNT conforme a Seção~\ref{sec:met_ciclos}. É a métrica atrelada ao processador que a revisão de \cite{Silva_LWC_IoT} aponta como aplicada de forma inconsistente em plataformas embarcadas, e a unidade de \cite{bachmann2023ascon} e de \cite{nist_lwc_bench}.
+    \item \textbf{Tempo de execução ($t$):} $t = C/f$, em que $f$ é a frequência da CPU, unidade adotada por \cite{renner2022evaluation}.
+    \item \textbf{Ciclos por \textit{byte}:} $C(n)/n$, em que $n$ é o tamanho do texto claro em \textit{bytes}, unidade adotada por \cite{bachmann2023ascon}.
+    \item \textbf{Custo fixo:} $C(0)$, custo da operação sem texto claro, que reúne a inicialização, o processamento dos dados associados e a finalização.
+    \item \textbf{Custo marginal:} $[C(1024) - C(512)]/512$, custo por \textit{byte} sem a parcela fixa, que aproxima o regime de mensagens longas.
+    \item \textbf{Razão de penalidade:} custo de uma configuração dividido pelo custo da mesma implementação com o código na IRAM, como $C_{\mathrm{flash}}/C_{\mathrm{IRAM}}$ e $C_{\mathrm{frio}}/C_{\mathrm{IRAM}}$.
+    \item \textbf{Ocupação de código:} soma dos tamanhos das funções da cifra no binário, com inspeção das seções de dados estáticos nos objetos das implementações; corresponde à memória de programa reportada por \cite{nist_lwc_bench} e \cite{renner2022evaluation}.
+    \item \textbf{Pilha:} diferença entre as marcas d'água de uma tarefa de teste executada com e sem uma cifração e uma decifração de 1.024 \textit{bytes}, a mesma grandeza que o protocolo de \cite{atul2026protocol} obtém pela marca d'água da tarefa.
+\end{enumerate}
+
+Cada ponto de medição é representado pelo mínimo das 1.000 medições. As interferências do sistema sobre uma execução, como as interrupções de alta prioridade que a seção crítica não mascara, apenas acrescentam tempo, de modo que o mínimo converge ao custo do código de forma mais estável que a média ou a mediana \cite{chen2016robust}. O mínimo remove a interferência que varia entre medições, mas não os efeitos que se repetem em todas as medições de uma configuração, como a posição das funções no binário e o estado do \textit{cache}; por isso esses efeitos foram tratados como fatores, e não como ruído. A mediana, a média, o desvio padrão, o intervalo de confiança de 95\% e o máximo, as mesmas estatísticas do protocolo de \cite{atul2026protocol}, foram registrados para conferir a estabilidade de cada ponto, e a repetibilidade foi aferida pela comparação entre execuções do mesmo \textit{firmware} em duas datas (Seção~\ref{sec:met_registro}).
+O protocolo de \cite{atul2026protocol} prevê 100 execuções de aquecimento; as 10 adotadas aqui levaram a medição ao regime estável, já que a mediana coincidiu com o mínimo na maior parte dos pontos (Seção~\ref{sec:res_medicoes}).
+
+A Tabela~\ref{tab:fatores} reúne os fatores e seus níveis. No cenário base, implementação, operação, tamanho do texto claro e memória de execução foram combinados em um projeto fatorial completo, de $4 \times 2 \times 7 \times 2 = 112$ pontos. Os demais fatores variaram um de cada vez a partir de configurações desse cenário, no que \cite{jain1991art} denomina projeto simples (\textit{simple design}); assim, nem todas as combinações foram medidas, e cada um desses fatores é comparado dentro da mesma implementação.
+
+\begin{table}[H]
+\caption{Fatores e níveis do experimento}
+\label{tab:fatores}
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.8cm}}
+\toprule
+Fator & Níveis & Cenário \\
+\midrule
+Implementação & \texttt{ref}, \texttt{opt32}, \texttt{opt64}, \texttt{esp32} & todos \\
+Operação & cifração, decifração & base \\
+Tamanho do texto claro & 0, 16, 64, 128, 256, 512 e 1.024 \textit{bytes} & base \\
+Memória de execução & \textit{flash}, IRAM & base \\
+Estado do \textit{cache} & quente, frio & 16 \textit{bytes}, quatro implementações \\
+Frequência de \textit{clock} & 80, 160 e 240\,MHz & \texttt{ref}, \texttt{opt64}, \texttt{esp32} \\
+Posição no binário & 0, 1, 4, 8 e 16\,KB de enchimento & \texttt{ref} \\
+Texto claro e dados associados & 25 combinações de 0 a 64 \textit{bytes} & quatro implementações, IRAM \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}
+\small{Fixos em todos os cenários: 16 \textit{bytes} de dados associados, exceto na grade de fases; nível \texttt{-O2}; \textit{flash} em modo DIO a 40\,MHz; tarefa de medição no núcleo 1, em seção crítica. Fonte: Elaborada pelo autor (2026).}
+\end{table}

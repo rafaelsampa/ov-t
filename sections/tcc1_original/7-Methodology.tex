@@ -1,0 +1,27 @@
+\section{Metodologia}
+\label{sec:methodology}
+
+%rafael, o texto base estava muito bom, especialmente o parágrafo sobre o isolamento do cache e fixação de núcleo (isso mostra domínio de arquitetura de computadores). Fiz ajustes para deixar a linguagem mais seca e direta. 
+%rafael, o ajuste MAIS IMPORTANTE que fiz foi no Item 5: adicionei explicitamente o TVLA (Test Vector Leakage Assessment). Como exigi na seção de Motivação que você avaliasse a SEGURANÇA (e não só o consumo elétrico), a sua metodologia precisava de uma ferramenta estatística para provar se a cifra vaza ou não informação da chave. O TVLA é o padrão da indústria (ISO/IEC 17825) para isso. Estude o básico sobre ele para não ser pego de surpresa na banca.
+
+Este trabalho caracteriza-se como uma pesquisa aplicada de abordagem mista: quantitativa na coleta de métricas físicas e qualitativa na análise das fases de execução do algoritmo. A adoção do método experimental fundamenta-se na necessidade de mensurar o comportamento empírico da cifra em \textit{hardware}, atuando como um complemento inescusável à análise puramente teórica.
+
+A pesquisa estrutura-se em dois eixos metodológicos: a padronização das métricas extraídas, assegurada pelo tratamento estatístico rigoroso, e o isolamento dos efeitos microarquiteturais, obtido por meio de controles explícitos sobre o estado do processador durante a execução. O fluxo experimental segue as etapas descritas abaixo:
+
+\begin{enumerate}
+    \item \textbf{Aprofundamento do referencial teórico:} Consolidação dos fundamentos sobre Criptografia Leve, especificação do ASCON, arquitetura Xtensa e estado da arte em \textit{benchmarking} físico para cifras embarcadas.
+    
+    \item \textbf{Definição da bancada de testes:} Especificação do microcontrolador, da placa de desenvolvimento, do \textit{framework} de compilação em baixo nível e do protocolo de comunicação \textit{host-device}.
+    
+    \item \textbf{Implementação do \textit{firmware} de teste:} Desenvolvimento em linguagem C do \textit{firmware} orquestrador, responsável por executar a implementação de referência em \textit{software} do ASCON. O código não utilizará aceleradores criptográficos em \textit{hardware} do ESP32, garantindo que o processamento recaia integralmente sobre o \textit{pipeline} do núcleo Xtensa.
+    
+    \item \textbf{Execução das medições:} As rotinas criptográficas são executadas iterativamente sobre cargas úteis (\textit{payloads}) de tamanhos discretos (16, 64, 128 e 256 \textit{bytes}), permitindo isolar o custo de inicialização do \textit{overhead} de processamento por bloco. O processo é repetido para diferentes modos de gerenciamento de energia e frequências de \textit{clock}. As métricas lógicas são registradas internamente pelo \textit{firmware}, enquanto as variações de corrente elétrica são extraídas por instrumentação externa de bancada.
+    
+    \item \textbf{Tratamento e análise dos dados:} Os dados brutos são processados estatisticamente para consolidar o perfil de eficiência (cálculo de média, desvio padrão e intervalos de confiança do consumo energético). Simultaneamente, aplica-se uma avaliação de vazamento estatístico, como o \textit{Test Vector Leakage Assessment} (TVLA), para quantificar a correlação entre as flutuações de corrente e os dados processados, avaliando a suscetibilidade empírica a PSC.
+    
+    \item \textbf{Discussão dos resultados:} Os achados são interpretados para mapear as fases operacionais do ASCON com maior variação de consumo e exposição física na microarquitetura Xtensa. Fontes de variação residual e limitações do arranjo experimental são documentadas para subsidiar trabalhos futuros.
+\end{enumerate}
+
+O isolamento dos efeitos microarquiteturais, segundo eixo da metodologia, baseia-se em três restrições operacionais aplicadas durante os testes. Primeiro, as iterações iniciais (\textit{warm-up}) são descartadas, garantindo que as medições reflitam o regime estável servido pelas memórias IRAM/DRAM, isolando penalidades de \textit{cache miss}. Segundo, o \textit{firmware} fixa a execução das rotinas criptográficas em um único núcleo (afinidade de CPU); o consumo do segundo núcleo, ativo para tarefas do sistema operacional de tempo real (RTOS), é mitigado como ruído de base (\textit{baseline}). Terceiro, as políticas de \textit{clock} dinâmico são desabilitadas, mantendo a frequência e a tensão constantes durante cada bateria de testes.
+
+Eventuais limitações de instrumentação de bancada poderão exigir adaptações na granularidade de amostragem dos traços de energia, cenário no qual os ajustes metodológicos serão documentados como parte integrante dos resultados.

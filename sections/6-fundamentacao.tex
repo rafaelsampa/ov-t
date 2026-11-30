@@ -1,0 +1,112 @@
+\section{Fundamentação Teórica}
+\label{sec:fundamentacao}
+
+% rafael, o texto desta seção melhorou substancialmente. A leitura e a inspiração nos artigos referenciados trouxeram a densidade necessária. Fiz os ajustes finais focando em remover a voz passiva, enxugar conectivos desnecessários e elevar o jargão técnico. 
+
+Esta seção apresenta os conceitos que sustentam a pesquisa: o domínio de aplicação, a primitiva criptográfica avaliada, os ataques de canal lateral de energia e a microarquitetura da plataforma.
+
+\subsection{Internet das Coisas Médicas (IoMT) e Restrições de Hardware}
+
+A IoMT compreende a rede de dispositivos embarcados destinados ao monitoramento contínuo de pacientes, à transmissão de sinais vitais e ao controle de equipamentos clínicos \cite{iot_healthcare_assis}. Esses dispositivos integram dados fisiológicos em tempo real a sistemas hospitalares, articulando a coleta na borda da rede ao processamento remoto \cite{ATZORI_IoT}.
+
+Os dispositivos da IoMT dividem-se em categorias com perfis de uso e restrições de recursos distintos \cite{iot_healthcare_assis}:
+
+\begin{itemize}
+    \item \textbf{Dispositivos vestíveis (\textit{wearables}):} \textit{smartwatches}, monitores cardíacos e rastreadores de atividade física (\textit{fitness trackers}) que coletam dados vitais periféricos.
+    \item \textbf{Dispositivos implantáveis (\textit{implantables}):} marcapassos conectados, bombas de insulina e neuroestimuladores que operam no interior do corpo do paciente. Impõem as restrições mais rígidas de consumo, pois precisam operar por anos com a bateria interna.
+    \item \textbf{Equipamentos clínicos periféricos:} bombas de infusão, monitores de leito e oxímetros que transmitem fluxos contínuos de dados para prontuários eletrônicos (\textit{Electronic Health Records}, EHRs).
+\end{itemize}
+
+Entre essas categorias, este trabalho adota como cenário de referência os equipamentos clínicos periféricos, como os monitores de leito, segmento em que se inserem as plataformas de propósito geral programáveis. O microcontrolador ESP32 é representativo desse perfil \cite{Silva_LWC_IoT}; os dispositivos vestíveis e implantáveis permanecem na fundamentação como contextualização do domínio, situando-se fora do recorte de avaliação.
+
+Os nós de borda da IoMT operam com recursos limitados. Nos dispositivos vestíveis e implantáveis, a bateria restringe a energia disponível para o processamento; mesmo os equipamentos clínicos periféricos, com mais recursos, permanecem limitados em relação a computadores convencionais \cite{iot_healthcare_assis}. Nesse contexto, a implementação de padrões criptográficos convencionais, como o AES e o SHA-3, leva a soluções inviáveis em recursos de \textit{hardware}, desempenho e energia \cite{Acosta_2017_Power}.
+
+\subsection{Criptografia Leve (LWC) e a Família ASCON}
+
+A LWC abrange cifras projetadas para plataformas com restrições de área e de potência, ambientes nos quais o AES não é adequado \cite{PRESENT_block_cipher}. Para tanto, essas cifras usam blocos menores e operações mais simples, ajustando o custo computacional às restrições do dispositivo sem abrir mão da segurança exigida pela aplicação.
+
+Segundo a SP 800-232, a família ASCON reúne segurança, eficiência e flexibilidade, o que a torna adequada a ambientes com recursos restritos, como dispositivos IoT, sistemas embarcados e sensores de baixo consumo \cite{nist_ascon_public}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\linewidth]{images/etapas_ascon_drawio.png}
+    \caption{Estrutura de uma rodada de permutação do ASCON.}
+    \label{fig:etapas_ascon}
+    \small{Fonte: Elaborada pelo autor (2026).}
+\end{figure}
+
+A permutação do ASCON segue uma estrutura de substituição e permutação (\textit{Substitution-Permutation Network}, SPN). O núcleo matemático do algoritmo consiste em uma rodada de permutação aplicada iterativamente sobre um estado interno de 320 \textit{bits}, segmentado em cinco palavras de 64 \textit{bits} (Figura~\ref{fig:etapas_ascon}). Cada iteração executa três camadas sequenciais:
+1) Adição de constantes, que introduz assimetria entre as rodadas; 
+2) Substituição não linear (\textit{S-box} de 5 \textit{bits}), responsável pela propriedade de confusão; e 
+3) Difusão linear (operações \textit{XOR} e deslocamentos cíclicos), que propaga a dependência estatística por todo o estado interno \cite{dobraunig2021ascon}.
+
+O modo primário de operação do ASCON é a Criptografia Autenticada com Dados Associados (\textit{Authenticated Encryption with Associated Data}, AEAD). Neste esquema, o algoritmo cifra o corpo da mensagem (texto claro) e autentica metadados transmitidos em aberto (dados associados), emitindo um texto cifrado e uma \textit{tag} de verificação de integridade. O processamento ocorre em quatro fases, sintetizadas na Figura~\ref{fig:aead_etapas} \cite{dobraunig2021ascon}:
+
+\begin{itemize}
+    \item \textbf{Inicialização:} Configuração do estado interno utilizando a chave simétrica e o \textit{nonce} (vetor de inicialização arbitrário de uso único).
+    \item \textbf{Absorção dos Dados Associados (AD):} Absorção, em blocos, dos metadados, que requerem apenas autenticação.
+    \item \textbf{Processamento do Texto Claro:} Absorção e cifração do conteúdo, produzindo o texto cifrado.
+    \item \textbf{Finalização:} Geração e emissão da \textit{tag} criptográfica.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\linewidth]{images/AEAD_etapas.png}
+    \caption{Fases do modo AEAD do ASCON. A inicialização e a finalização aplicam a 
+    permutação máxima ($p_a$); a absorção de dados associados e a cifração empregam a 
+    permutação rápida ($p_b$).}
+    \label{fig:aead_etapas}
+    \small{Fonte: Elaborada pelo autor (2026).}
+\end{figure}
+
+As permutações máxima ($p_a$) e rápida ($p_b$) assinaladas na figura correspondem à mesma rodada de permutação descrita anteriormente, diferindo apenas no número de iterações aplicadas: $p_a$ executa doze rodadas ($a = 12$) nas fases de inicialização e finalização, enquanto $p_b$ emprega oito rodadas ($b = 8$, no Ascon-AEAD128) na absorção de dados associados e na cifração \cite{nist_ascon_public}. Como as fases executam números diferentes de rodadas, o custo de cada uma difere, o que justifica medi-las separadamente.
+
+O modo de operação baseia-se na construção \textit{duplex} \cite{dobraunig2021ascon}: a cada bloco, os dados são combinados com uma parte do estado, a taxa, enquanto a parte restante, a capacidade, não recebe dados diretamente. O Ascon-AEAD128, variante padronizada e avaliada neste trabalho, usa chave, \textit{nonce} e \textit{tag} de 128 \textit{bits} e taxa de 128 \textit{bits}, de modo que processa dados associados e texto claro em blocos de 16 \textit{bytes}; os 192 \textit{bits} restantes do estado formam a capacidade \cite{nist_ascon_public}. O último bloco de cada tipo de dado recebe preenchimento, de modo que o número de permutações $p_b$ executadas cresce em degraus de 16 \textit{bytes}.
+
+\subsection{Ataques de Canal Lateral de Energia (Power Side-Channel, PSC)}
+\label{sec:fund_psc}
+
+Os PSC exploram o consumo de energia do \textit{hardware} durante o processamento criptográfico, independentemente da segurança matemática do algoritmo \cite{10.1007/3-540-48405-1_25, sanjaya2025applicationspecificpowersidechannelattacks}. A vulnerabilidade decorre da relação entre a comutação dos transistores da CPU e a corrente consumida pelo circuito integrado.
+
+Microcontroladores embarcados adotam tecnologia \textit{Complementary Metal-Oxide-Semiconductor} (CMOS), cuja potência dissipada se divide em parcelas estática e dinâmica. A potência dinâmica, que governa o consumo durante a execução de \textit{software}, é formulada pela Equação~\ref{eq:cmos_dyn}, em que $\alpha$ é o fator de atividade (fração temporal de chaveamento), $C_L$ é a capacitância de carga do nó, $V_{DD}$ é a tensão de alimentação e $f$ é a frequência de comutação do \textit{clock} \cite{sanjaya2025applicationspecificpowersidechannelattacks}:
+
+\begin{equation}
+    P_{dinamica} = \alpha \cdot C_L \cdot V_{DD}^2 \cdot f
+    \label{eq:cmos_dyn}
+\end{equation}
+
+Cada instrução executada produz um padrão de comutação no silício, de modo que o processamento de dados dependentes da chave criptográfica altera a corrente drenada; essa dependência é o vazamento. A captura desse consumo recorre a instrumentação externa: um resistor \textit{shunt} inserido em série com a linha de alimentação converte a corrente drenada em uma queda de tensão proporcional, amostrada por um osciloscópio que registra a variação temporal do consumo, o traço de potência (Figura~\ref{fig:psc_setup}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\linewidth]{images/diagrama_psc.png}
+    \caption{Topologia de medição de um canal lateral de energia}
+    \label{fig:psc_setup}
+    \small{Fonte: \cite{sanjaya2025applicationspecificpowersidechannelattacks}.}
+\end{figure}
+
+Duas abordagens complementares avaliam essas assinaturas \cite{sanjaya2025applicationspecificpowersidechannelattacks}. A \textit{Simple Power Analysis} (SPA) baseia-se na inspeção visual de um ou poucos traços de consumo, identificando transições estruturais ou desvios de fluxo condicional associados à chave. O \textit{Test Vector Leakage Assessment} (TVLA), por sua vez, aplica tratamento estatístico sobre um grande volume de traços para detectar correlações entre o consumo e os dados processados, imperceptíveis à inspeção direta. Na forma mais usada, o teste não específico, traços capturados com uma entrada fixa são comparados, ponto a ponto, a traços capturados com entradas aleatórias por meio do teste $t$ de Welch; um valor $|t|$ acima de 4,5 é tomado como evidência de vazamento \cite{schneider2015leakage, iso17825}. O teste indica a presença de vazamento, mas não recupera a chave.
+
+Por comparar os traços ponto a ponto, o TVLA pressupõe que cada operação ocorra no mesmo instante em todas as execuções. Variações no tempo de execução desalinham os traços, e as análises tradicionais perdem desempenho sob dessincronização \cite{sanjaya2025applicationspecificpowersidechannelattacks}. Em um processador com \textit{cache}, como o ESP32 (Seção~\ref{sec:fund_esp32}), essa condição depende de onde o código executa.
+
+\subsection{O Microcontrolador ESP32 e a Arquitetura Xtensa}
+\label{sec:fund_esp32}
+
+O ESP32 é estruturado em torno de dois núcleos Xtensa LX6 de 32 \textit{bits}, que acessam as memórias internas (a IRAM, para instruções, e a DRAM, para dados) e alcançam a \textit{flash} externa por meio de um controlador de \textit{cache} \cite{espressif2024esp32}. Essa organização da memória afeta o tempo de execução.
+
+O código armazenado na \textit{flash} chega ao núcleo por um \textit{cache} de 32\,KB por núcleo, organizado em duas vias, com linhas de 32 \textit{bytes} \cite{espressif2024esp32}. Quando o núcleo precisa de uma instrução cuja linha não está no \textit{cache}, ocorre uma falta de \textit{cache} (\textit{cache miss}), e a linha precisa ser lida da \textit{flash} antes que a execução continue. Em um \textit{cache} de duas vias, cada endereço pode ocupar apenas uma de duas posições; trechos de código que disputam as mesmas posições se expulsam mutuamente, ainda que o total executado caiba no \textit{cache}. O código colocado na IRAM, por sua vez, é buscado diretamente da memória interna, sem passar pelo \textit{cache}.
+
+A frequência da CPU pode ser configurada em 80, 160 ou 240\,MHz \cite{espressif2024esp32}, e, pela Equação~\ref{eq:cmos_dyn}, a potência dinâmica cresce linearmente com ela \cite{sanjaya2025applicationspecificpowersidechannelattacks}.
+
+A Figura~\ref{fig:arq_esp32} sintetiza os elementos da arquitetura considerados na 
+avaliação, distinguindo os componentes cujo efeito sobre o tempo de execução é caracterizado daqueles mantidos sob controle.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{images/arquitetura_reduzida_v2.png}
+    \caption{Arquitetura do sistema em chip (\textit{System on Chip}, SoC) ESP32 considerada no \textit{benchmarking}. Em claro, os elementos tratados como variáveis do experimento: o núcleo que executa a medição, a memória interna, o controlador de \textit{cache}, a \textit{flash} externa e o \textit{clock} da CPU; em escuro, os mantidos fixos: o núcleo das tarefas do sistema e o acelerador criptográfico, desativado.}
+    \label{fig:arq_esp32}
+    \small{Fonte: Elaborada pelo autor (2026).}
+\end{figure}
+
+Essas variáveis microarquiteturais justificam um \textit{Architecture-Aware Benchmarking}: medir o ASCON nesta plataforma exige registrar de que memória o código executa, o estado do \textit{cache} e a frequência, sob pena de atribuir à cifra um custo que vem do \textit{hardware}.

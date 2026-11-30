@@ -1,0 +1,64 @@
+\documentclass[12pt]{article}
+
+\usepackage[T1]{fontenc}
+
+\usepackage{sbc-template}
+
+\usepackage{graphicx,url}
+\usepackage{xurl}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{geometry}
+\usepackage{float}
+
+\usepackage[table]{xcolor}
+\usepackage{makecell, tabularx}
+\renewcommand\theadfont{\bfseries}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcommand\ch{\rule[-2.5em]{0pt}{3.5em}}
+
+\sloppy
+
+\input{sections/title-authors}
+
+\raggedbottom
+\begin{document}
+
+\maketitle
+
+\input{sections/0-abstract}
+
+\input{sections/1-Introduction}
+
+% \input{sections/2-Contextualization}
+% \input{sections/3-Motivation}
+% \input{sections/4-Objective}
+% \input{sections/5-Justification}
+
+\input{sections/6-fundamentacao}
+
+\input{sections/6b-trabalhos-relacionados}
+
+\input{sections/7-Methodology}
+
+% \input{sections/8-Proposal}
+
+\input{sections/9-resultados}
+
+% \input{sections/9c-limitacoes}
+
+% \input{sections/10-TimeLine}
+
+\input{sections/11-conclusão}
+
+\input{sections/Agradecimentos}
+
+\input{sections/Uso de Inteligência Artificial}
+
+\bibliographystyle{sbc}
+\bibliography{bibliografia}
+
+\end{document}

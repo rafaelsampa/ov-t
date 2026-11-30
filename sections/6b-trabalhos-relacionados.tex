@@ -1,0 +1,33 @@
+\section{Trabalhos Relacionados}
+\label{sec:relacionados}
+
+Os trabalhos que medem o ASCON em microcontroladores da família do ESP32 diferem no método, na unidade e no controle das variáveis de arquitetura, o que limita a comparação direta entre eles. A Tabela~\ref{tab:relacionados} resume, para os mais próximos deste estudo, as métricas reportadas, a condição de memória e de \textit{cache} informada e o tratamento estatístico das medições. A última linha descreve este trabalho nos mesmos termos.
+
+\begin{table}[H]
+\caption{Métricas e condições de medição dos trabalhos que avaliam o ASCON em plataformas próximas ao ESP32}
+\label{tab:relacionados}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+Trabalho & Plataforma & Métricas & Memória de execução e \textit{cache} & Repetições e estatística \\
+\midrule
+\cite{bachmann2023ascon} & ESP32-DevKitC, 240\,MHz; ESP32-C3 & Ciclos por \textit{byte} & Memória n.i.; \textit{cache} aquecido por uma execução & Execuções repetidas após o aquecimento \\\addlinespace
+\cite{nist_lwc_bench} & ESP8266 (Xtensa) e outras sete placas, sem ESP32 & Ciclos e memória de programa, em quatro níveis de otimização & n.i. & Mediana de três execuções \\\addlinespace
+\cite{renner2022evaluation} & ESP32 e outras quatro placas & Tempo de execução e memória de programa & n.i. & n.i. \\\addlinespace
+\cite{weatherley_lwc} & ESP32, 240\,MHz & Desempenho relativo ao ChaCha20-Poly1305 & n.i. & n.i. \\\addlinespace
+\cite{sarasa2025ascon} & Arduino Nano ESP32 e outras três placas & Ciclos e operações por segundo & n.i. & Janelas de 1, 5 e 10\,s \\\addlinespace
+\cite{atul2026protocol} & ESP32 (protocolo, sem resultados medidos) & Ciclos, pilha e energia & n.i. & 100 execuções de aquecimento e 1.000 medições; média, mediana, desvio padrão, mínimo, máximo e IC 95\% \\\addlinespace
+Este trabalho & ESP32-DevKitC (ESP32-D0WD-V3), 80, 160 e 240\,MHz & Ciclos, tempo, ciclos por \textit{byte}, custo fixo e marginal, código, pilha e custo por fase & \textit{Flash} e IRAM; \textit{cache} quente e frio; posição no binário & 10 execuções de aquecimento e 1.000 medições por ponto; mínimo, mediana e IC 95\%; repetição em duas datas \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}
+\small{n.i.: não informado na fonte consultada. IC 95\%: intervalo de confiança de 95\%. Fonte: Elaborada pelo autor (2026), a partir dos trabalhos citados.}
+\end{table}
+
+Os dados do NIST no ESP8266 mostram o peso do tamanho do código em um processador Xtensa que executa da \textit{flash} por \textit{cache}: a implementação de referência ocupa 77.316 \textit{bytes} com \texttt{-O2} e 4.164 com \texttt{-Os}, e cifra 16 \textit{bytes} 28,8 vezes mais rápido com \texttt{-Os} \cite{nist_lwc_bench}. No ESP32, \cite{bachmann2023ascon} atribui a lentidão em mensagens curtas a faltas no \textit{cache} de instruções. Como mostra a coluna de memória e \textit{cache} da Tabela~\ref{tab:relacionados}, nenhum dos trabalhos consultados informa se o código executava da \textit{flash} ou da IRAM, compara estados do \textit{cache} ou controla a posição das funções no binário. Essa ausência não prova que tais variáveis afetem os resultados publicados, mas impede saber em que condição cada número foi obtido, e por isso as Seções~\ref{sec:methodology} e~\ref{sec:resultados} tratam essas variáveis como fatores do experimento.
+% Entre os trabalhos da Tabela~\ref{tab:relacionados}, este é o único que reúne, sobre a mesma bancada, a contagem de ciclos com estatística de dispersão, a comparação entre a execução na \textit{flash} e na IRAM, os estados quente e frio do \textit{cache} e o deslocamento controlado das funções no binário. Essa combinação permite atribuir uma diferença de custo à cifra ou à microarquitetura, separação que a heterogeneidade de protocolos apontada por \cite{Silva_LWC_IoT} impede entre os resultados publicados.
+
+No eixo de segurança física, o trabalho de \cite{abdellatif2023unlimited} mostra que a análise de consumo é viável na revisão de silício 3 do ESP32, a mesma linha de revisão do chip usado aqui (v3.1). O alvo daquele trabalho, porém, foi o acelerador de AES do chip, e nenhuma cifra executada em \textit{software} foi avaliada. A metodologia de avaliação de vazamento adotada como referência para trabalhos futuros é a de \cite{schneider2015leakage}, incorporada à norma ISO/IEC 17825 \cite{iso17825}.

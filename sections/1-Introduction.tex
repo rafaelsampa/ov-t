@@ -1,0 +1,30 @@
+\section{Introdução}
+\label{sec:intro}
+
+\hyphenation{e-ner-gé-ti-ca}
+
+O crescimento da Internet das Coisas (IoT) levou à necessidade de confidencialidade e autenticidade para dispositivos embarcados em infraestruturas críticas \cite{ATZORI_IoT, Silva_LWC_IoT}. Na Internet das Coisas Médicas (IoMT), biossensores e equipamentos clínicos transmitem sinais vitais de pacientes em tempo real, o que torna a proteção desses dados um requisito de projeto \cite{iot_healthcare_assis}. Como esses nós operam com capacidade computacional, memória e energia limitadas, a Criptografia Leve (\textit{Lightweight Cryptography}, LWC) tornou-se a alternativa aos algoritmos de uso geral \cite{Silva_LWC_IoT}. Nessa área, o \textit{National Institute of Standards and Technology} (NIST) selecionou a família ASCON em 2023 e a padronizou na SP 800-232 \cite{nist_ascon_public}.
+
+A escolha de uma cifra leve para um dispositivo depende de medições de desempenho comparáveis entre si. Uma revisão sistemática de vinte e duas cifras leves \cite{Silva_LWC_IoT} mostra que os estudos comparativos usam plataformas, métricas e protocolos heterogêneos e que métricas atreladas ao processador, como ciclos de \textit{clock}, são aplicadas de forma inconsistente em plataformas embarcadas como o ESP32. Um número de desempenho que omite onde o código executa, o estado do \textit{cache} ou a frequência do processador não pode ser comparado nem repetido. Além do desempenho, a execução de uma cifra em silício gera variações de consumo que podem revelar dados secretos, base dos Ataques de Canal Lateral de Energia (\textit{Power Side-Channel}, PSC) \cite{10.1007/3-540-48405-1_25, sanjaya2025applicationspecificpowersidechannelattacks}.
+
+Este trabalho parte da seguinte questão: como estabelecer um \textit{benchmarking} de cifras leves em \textit{hardware} real que incorpore as especificidades microarquiteturais dos dispositivos de borda? Para respondê-la, executa-se um \textit{benchmarking} ciente da arquitetura (\textit{Architecture-Aware Benchmarking}) do Ascon-AEAD128 no microcontrolador ESP32, cujo núcleo Xtensa LX6 executa código a partir de uma memória \textit{flash} externa intermediada por \textit{cache}. O ESP32 foi escolhido por representar as plataformas programáveis de propósito geral usadas em equipamentos clínicos periféricos (Seção~\ref{sec:fundamentacao}) e por ser a plataforma de uma das implementações oficiais do ASCON.
+
+\subsection{Objetivos}
+
+O objetivo geral é executar um \textit{Architecture-Aware Benchmarking} da cifra leve ASCON no microcontrolador ESP32, caracterizando o custo de execução do Ascon-AEAD128 em função das variáveis da arquitetura Xtensa LX6 e determinando as condições que uma avaliação de vazamento nessa plataforma precisa controlar. Os objetivos específicos, em ordem de execução, são:
+
+\begin{enumerate}
+    \item Mapear o estado da arte sobre Criptografia Leve, sobre \textit{benchmarking} de cifras em microcontroladores e sobre Ataques de Canal Lateral de Energia (PSC).
+    \item Montar uma bancada de medição baseada no ESP32, com validação da cifra no próprio chip e registro das condições de cada execução.
+    \item Medir o custo de implementações oficiais do Ascon-AEAD128, em ciclos de \textit{clock} e em tempo de execução, sob variação da memória de execução do código, da posição das funções no binário, do estado do \textit{cache}, da frequência e do tamanho da mensagem.
+    \item Decompor o custo de uma cifração nas fases do modo AEAD e verificar o contador de ciclos interno com um instrumento externo.
+    \item Identificar as variáveis de arquitetura a controlar em relatos de desempenho e em avaliações de vazamento no ESP32 e especificar a instrumentação necessária para a avaliação de vazamento.
+\end{enumerate}
+
+Em relação à proposta deste trabalho, a medição de corrente dinâmica e o TVLA saíram dos objetivos; a Seção~\ref{sec:lim_tvla} apresenta as razões técnicas dessa revisão de escopo, e a Seção~\ref{sec:discussao} mostra por que os resultados obtidos são pré-requisito daquela avaliação.
+
+\subsection{Contribuições}
+
+A principal contribuição é a demonstração, por um teste com controle, de que a posição das funções no binário altera em até 3,1 vezes o custo do mesmo código executado da \textit{flash}. Desse resultado decorre a especificação das condições de execução e da instrumentação que uma avaliação de vazamento do ASCON no ESP32 precisa atender. A bancada, com \textit{firmware} que valida a cifra no próprio chip antes de medir, fica pronta para essa continuação.
+
+O restante do texto está organizado da seguinte forma. A Seção~\ref{sec:fundamentacao} apresenta os fundamentos; a Seção~\ref{sec:relacionados}, os trabalhos relacionados; a Seção~\ref{sec:methodology}, a metodologia, com as métricas e os fatores do experimento; a Seção~\ref{sec:resultados}, os resultados e sua discussão; e a Seção~\ref{sec:conclusao}, os resultados obtidos, as limitações e os trabalhos futuros.

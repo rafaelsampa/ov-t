@@ -1,0 +1,10 @@
+\section{Justificativa}
+\label{sec:justificativa}
+
+%rafael, removi os meus comentários antigos que você deixou passar e enxuguei o texto. Termos como "acompanha essa lógica" e "se cristalizem" são informais ou poéticos demais para um documento científico de engenharia. A leitura agora está mais seca, direta e técnica.
+
+A escolha do ASCON justifica-se por sua homologação pelo NIST (2023) como padrão global para Criptografia Leve \cite{nist_ascon_public}. Essa posição converte a caracterização física da cifra em uma demanda imediata para a indústria e para a academia, que a adotarão como referência nos próximos anos. Avaliar o ASCON enquanto sua adoção encontra-se em fase de consolidação permite gerar conhecimento aplicado antes da proliferação de implementações não otimizadas em infraestruturas reais.
+
+A seleção do microcontrolador ESP32 fundamenta-se em sua adoção massiva na prototipagem de IoMT e IoT industrial, o que garante que os resultados reflitam cenários práticos de implantação, em contraposição a plataformas idealizadas. O núcleo Xtensa LX6 fornece uma base microarquitetural concreta para a medição em baixo nível do impacto físico da cifra, condição necessária para a execução do \textit{Architecture-Aware Benchmarking}.
+
+A contribuição principal desta pesquisa é a caracterização física controlada do ASCON, correlacionando o consumo energético e o tempo de execução às características do processador. Tais dados subsidiam projetistas na implementação do ASCON com contramedidas eficientes contra ataques de canal lateral \cite{sanjaya2025applicationspecificpowersidechannelattacks}, permitindo equilibrar a eficiência energética exigida pelos nós de borda com a segurança estrutural da infraestrutura.

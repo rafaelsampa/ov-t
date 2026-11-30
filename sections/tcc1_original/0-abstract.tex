@@ -1,0 +1,20 @@
+\begin{resumo}
+
+\hyphenation{in-a-de-qua-do La-te-ral micro-ar-qui-te-tu-ra}
+
+
+A expansão da Internet das Coisas Médicas (IoMT) exige primitivas criptográficas eficientes, visto que nós de borda operam sob severas restrições de recursos. Algoritmos tradicionais apresentam custo computacional proibitivo para esses cenários, impulsionando a adoção da Criptografia Leve (LWC). Contudo, a validação de implementações LWC frequentemente ignora o comportamento físico em silício, expondo os dispositivos a Ataques de Canal Lateral de Energia (PSC). Este trabalho propõe a aplicação de um \textit{Architecture-Aware Benchmarking} para a cifra ASCON, atual padrão LWC do NIST, no microcontrolador ESP32 (arquitetura Xtensa). A metodologia baseia-se na instrumentação de hardware para a extração de métricas físicas de baixo nível, tempo de execução, consumo energético e pegada de memória (RAM/ROM), durante as operações de cifragem e decifragem. O objetivo é caracterizar, sob condições controladas de bancada, o perfil de consumo da cifra e sua correlação com a microarquitetura subjacente, bem como avaliar a  ocorrência de vazamento físico por meio do \textit{Test Vector Leakage Assessment}  (TVLA). A análise concentra-se nos equipamentos clínicos periféricos da IoMT, segmento para o qual o ESP32 é representativo.
+
+\textbf{Palavras-chave:} Criptografia Leve, ASCON, ESP32, IoMT, Benchmarking Físico, Ataques de Canal Lateral.
+\end{resumo}
+
+
+\vspace{1cm}
+
+\begin{abstract}
+
+
+The expansion of the Internet of Medical Things (IoMT) requires efficient cryptographic primitives, as edge nodes operate under severe resource constraints. Traditional algorithms present prohibitive computational costs for these scenarios, driving the adoption of Lightweight Cryptography (LWC). However, LWC validation frequently ignores the physical behavior in silicon, exposing devices to Power Side-Channel (PSC) attacks. This work proposes the application of an Architecture-Aware Benchmarking for the ASCON cipher, the current NIST LWC standard, on the ESP32 microcontroller (Xtensa architecture). The methodology relies on hardware instrumentation to extract low-level physical metrics, execution time, energy consumption, and memory footprint (RAM/ROM), during encryption and decryption operations. The objective is to characterize, under controlled bench conditions, the cipher's power profile and its correlation with the underlying microarchitecture, as well as to assess the occurrence of physical leakage through the Test Vector Leakage Assessment (TVLA). The analysis focuses on the peripheral clinical equipment of the IoMT, a segment for which the ESP32 is representative.
+
+\textbf{Keywords:} Lightweight Cryptography, ASCON, ESP32, IoMT, Physical Benchmarking, Side-Channel Attacks.
+\end{abstract}

@@ -1,0 +1,17 @@
+\begin{resumo}
+
+\hyphenation{in-a-de-qua-do La-te-ral micro-ar-qui-te-tu-ra}
+
+A Internet das Coisas Médicas (IoMT) exige primitivas criptográficas que caibam em nós de borda com recursos restritos, cenário para o qual o NIST padronizou o ASCON. A literatura que avalia cifras leves, contudo, aplica de forma inconsistente as métricas atreladas ao processador. Este trabalho executa um \textit{Architecture-Aware Benchmarking} do Ascon-AEAD128 no ESP32, medindo em ciclos de \textit{clock} quatro implementações oficiais sob variação da memória de execução do código, do estado do \textit{cache}, da frequência e do tamanho da mensagem. Executado da \textit{flash}, o mesmo código chegou a custar 3,1 vezes mais apenas pela posição das funções no binário, e, com o \textit{cache} frio, a ordem entre as implementações mudou. Essas variáveis precisam ser controladas e informadas para que medições no ESP32, inclusive as de vazamento por canal lateral de energia (TVLA), sejam interpretáveis; o TVLA previsto no projeto foi delimitado como trabalho futuro.
+
+\textbf{Palavras-chave:} Criptografia Leve, ASCON, ESP32, \textit{Benchmarking}, Microarquitetura, IoMT.
+\end{resumo}
+
+\vspace{1cm}
+
+\begin{abstract}
+
+The Internet of Medical Things (IoMT) requires cryptographic primitives that fit resource-constrained edge nodes, the scenario for which NIST standardized ASCON. However, studies that evaluate lightweight ciphers apply processor-related metrics inconsistently. This work performs an Architecture-Aware Benchmarking of Ascon-AEAD128 on the ESP32, measuring four official implementations in clock cycles while varying the memory the code runs from, the cache state, the clock frequency and the message length. Running from flash, the same code became up to 3.1 times slower only because of where the functions were placed in the binary, and with a cold cache the ranking of the implementations changed. These variables must be controlled and reported for measurements on the ESP32, including power side-channel leakage assessment (TVLA), to be interpretable; the TVLA planned in the proposal was scoped as future work.
+
+\textbf{Keywords:} Lightweight Cryptography, ASCON, ESP32, Benchmarking, Microarchitecture, IoMT.
+\end{abstract}

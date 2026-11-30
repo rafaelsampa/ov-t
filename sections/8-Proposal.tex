@@ -1,0 +1,33 @@
+\section{Proposta}
+\label{sec:proposta}
+
+%rafael, você foi muito bem ao detalhar o osciloscópio, o resistor shunt e o framework ESP-IDF. Isso dá muita credibilidade ao projeto. 
+
+%rafael, o ajuste que fiz aqui foi incluir o TVLA na lista de métricas e na entrega final. Lembre-se: se na Metodologia nós dissemos que vamos avaliar o vazamento estatístico (a segurança de fato), a Proposta precisa listar isso como uma entrega explícita. Não podemos prometer na metodologia e não entregar na proposta.
+
+Este trabalho propõe a estruturação de um ambiente de testes embarcado voltado ao \textit{Architecture-Aware Benchmarking} da cifra ASCON no microcontrolador ESP32, articulando a implementação algorítmica, a instrumentação física e a extração de métricas de desempenho e consumo energético.
+
+\subsection*{Plataforma e Cifra}
+
+A plataforma-alvo é a placa de desenvolvimento ESP32-DevKitC, que integra o módulo ESP-WROOM-32 (circuito integrado ESP32-D0WDQ6) baseado no núcleo Xtensa LX6 \textit{dual-core}, dotado de modos distintos de gerenciamento de energia. O \textit{firmware} de orquestração será desenvolvido em linguagem C sobre o \textit{framework} ESP-IDF, padrão consolidado para o controle de \textit{hardware} de baixo nível na arquitetura Xtensa.
+
+A cifra avaliada é o ASCON em sua configuração de Criptografia Autenticada com Dados Associados (AEAD), modo principal padronizado pelo NIST em 2023. A implementação utilizará o código de referência publicado pelos autores do algoritmo, sem modificações estruturais que possam introduzir variações ou distorções de ciclo nas medições.
+
+\subsection*{Instrumentação e Métricas}
+
+A aquisição de dados será conduzida por instrumentação externa ao microcontrolador, prevenindo que a rotina de aferição introduza \textit{overhead} temporal ou elétrico na CPU sob análise. A corrente drenada será inferida pela queda de tensão sobre um resistor \textit{shunt} de precisão ($1\,\Omega$) posicionado em série com a alimentação principal do chip. O sinal analógico será capturado por um osciloscópio digital Minipa MVB-DSO (\textit{Multi Variable Bandwidth Digital Storage Oscilloscope}), equipado com dois canais, largura de banda de 50\,MHz e taxa de amostragem em tempo real de 1\,GS/s, infraestrutura disponível nos laboratórios da universidade. 
+
+Essa taxa de amostragem é compatível com a análise por fases de execução delimitada neste trabalho, na qual as transições do ASCON estendem-se por intervalos na escala de microssegundos, dispensando a captura instrução a instrução exigida em ataques DPA avançados de banda larga.
+
+As métricas e parâmetros extraídos englobam:
+
+\begin{itemize}
+    \item Tempo absoluto de execução das operações de cifragem e decifragem;
+    \item Ciclos de \textit{clock} por \textit{byte} processado (\textit{Cycles per Byte} - CPB), vinculando o custo temporal ao \textit{pipeline} da arquitetura Xtensa LX6;
+    \item Corrente elétrica dinâmica consumida pelo microcontrolador durante a comutação;
+    \item Consumo energético total acumulado por operação;
+    \item Pegada de memória (utilização estática de ROM e alocação dinâmica de RAM) do \textit{firmware};
+    \item \textbf{Avaliação de vazamento estatístico (\textit{Test Vector Leakage Assessment} -- TVLA), quantificando a correlação empírica entre as variações de corrente e os dados processados.}
+\end{itemize}
+
+A entrega final do trabalho consolida o código-fonte da implementação, o \textit{firmware} de aferição, os \textit{datasets} (\textit{traços} elétricos) extraídos em bancada e a análise paramétrica das fases de processamento correlacionadas às flutuações energéticas. Esses artefatos documentam integralmente as condições experimentais, assegurando a reprodutibilidade das aferições sob a mesma configuração de bancada.

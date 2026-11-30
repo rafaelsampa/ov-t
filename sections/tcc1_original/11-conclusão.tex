@@ -1,0 +1,12 @@
+\section{Considerações Finais}
+\label{sec:conclusao}
+
+
+
+A expansão dos dispositivos da IoMT ampliou a capacidade de monitoramento clínico, mas impôs desafios críticos de segurança devido às severas restrições operacionais na borda \cite{iot_healthcare_assis}. A Criptografia Leve atenua esse gargalo computacional; contudo, a robustez puramente matemática de uma cifra não garante a segurança de sua implementação física \cite{sanjaya2025applicationspecificpowersidechannelattacks}. Por conseguinte, algoritmos concebidos para \textit{hardware} restrito, como o ASCON, permanecem estruturalmente suscetíveis a Ataques de Canal Lateral de Energia (PSC). 
+
+Como evidenciado por Silva et al. \cite{Silva_LWC_IoT}, a ausência de metodologias padronizadas de \textit{benchmarking} e de validação em silício inviabiliza o projeto de sistemas verificavelmente seguros. Nesse contexto, a abordagem de \textit{Architecture-Aware Benchmarking} proposta neste projeto atua diretamente sobre essa lacuna, visando caracterizar empiricamente o comportamento físico do ASCON no microcontrolador ESP32 e produzir uma caracterização controlada de seu desempenho e de sua suscetibilidade a vazamento físico.
+
+A viabilidade da pesquisa ampara-se em um planejamento operacional exequível no horizonte de seis meses. A instrumentação exigida para a extração paramétrica baseia-se em infraestrutura laboratorial já disponível e calibrada na instituição, mitigando substancialmente os riscos de execução inerentes à aquisição de equipamentos de bancada. 
+
+Conclui-se que a caracterização física de primitivas LWC em \textit{hardware} real é uma etapa indispensável à validação do ASCON como padrão em aplicações médicas. Antecipar o mapeamento de superfícies de exposição física, antes da adoção massiva da cifra pela indústria de IoMT, é condição estrita para evitar a implantação em larga escala de \textit{firmwares} criptográficos vulneráveis na infraestrutura de saúde.

@@ -1,0 +1,20 @@
+\section{Objetivos}
+\label{sec:obj}
+
+\subsection{Objetivo Geral}
+
+
+Executar um \textit{Architecture-Aware Benchmarking} da cifra leve ASCON implementada no microcontrolador ESP32, caracterizando empiricamente o comportamento físico e o perfil de consumo energético e a suscetibilidade a vazamento da cifra na arquitetura Xtensa LX6.
+
+\subsection{Objetivos Específicos}
+
+
+Para o alcance do objetivo geral, definem-se os seguintes objetivos específicos, dispostos em ordem cronológica de execução:
+
+\begin{enumerate}
+    \item Mapear o estado da arte sobre Ataques de Canal Lateral de Energia (PSC) e metodologias de \textit{benchmarking} físico para Criptografia Leve.
+    \item Implementar o algoritmo ASCON e configurar a instrumentação de captura em uma bancada de testes baseada no microcontrolador ESP32 (arquitetura Xtensa LX6).
+    \item Extrair métricas empíricas de baixo nível (\textit{profiling} físico), abrangendo tempo de execução, ciclos de \textit{clock} e corrente dinâmica, durante as operações de cifragem e decifragem.
+    \item Processar os traços de consumo por meio de análise estatística e de detecção de vazamento (\textit{Test Vector Leakage Assessment} -- TVLA), correlacionando a exposição física às fases internas de execução da cifra.
+    \item Consolidar a caracterização física da cifra em um conjunto de medições documentado, identificando as etapas do processamento de maior exposição na microarquitetura Xtensa LX6.
+\end{enumerate}

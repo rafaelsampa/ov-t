@@ -1,0 +1,16 @@
+\section{Contextualização}
+\label{sec:context}
+
+Historicamente, a validação de sistemas criptográficos concentrava-se na resistência teórica contra criptanálise analítica e força bruta, abstraindo o substrato físico da implementação \cite{sanjaya2025applicationspecificpowersidechannelattacks}. Contudo, a execução de uma cifra em silício acarreta flutuações de consumo energético, dissipação térmica e variações temporais. Em dispositivos com restrições severas, a vulnerabilidade desloca-se da formulação matemática do algoritmo para as emanações físicas do componente. Desse modo, os microcontroladores tornam-se suscetíveis a Ataques de Canal Lateral de Energia (\textit{Power Side-Channel} - PSC), que contornam defesas lógicas explorando flutuações no consumo elétrico para deduzir as chaves simétricas em uso \cite{sanjaya2025applicationspecificpowersidechannelattacks}. O escopo deste trabalho restringe-se a sistemas criptográficos simétricos, padrão predominante nas aplicações IoT e IoMT.
+
+%rafael, ajustei a sintaxe no primeiro parágrafo para torná-la mais enxuta ("variações temporais", "emanações físicas do componente"). A leitura fica mais cadenciada e direta.
+
+Em resposta a essa exposição física e à inadequação de padrões de uso geral, como o \textit{Advanced Encryption Standard} (AES), para nós de borda, o NIST conduziu um processo de padronização focado em Criptografia Leve. Em fevereiro de 2023, após a avaliação de 57 candidatos, a família de algoritmos ASCON foi homologada como o novo padrão LWC. A cifra destacou-se pela eficiência e segurança em \textit{hardware} limitado, consolidando o desempenho previamente demonstrado na competição CAESAR em 2019 \cite{nist_ascon_public}.
+
+%rafael, removi aquele comentário antigo sobre a "Júlia" que você acabou trazendo por engano no copia e cola. Como você já havia corrigido no texto principal que usará o núcleo Xtensa LX6 (com cinco estágios), a ambiguidade já está resolvida.
+
+A avaliação do comportamento físico do ASCON exige a análise da arquitetura subjacente. O microcontrolador ESP32, frequentemente adotado em infraestruturas IoMT, utiliza núcleos Xtensa LX6, cujo \textit{pipeline} de execução de cinco estágios e gerência de energia determinam o perfil de consumo instrução a instrução. São essas propriedades microarquiteturais que definem os picos de corrente e, por conseguinte, a superfície de ataque para PSC.
+
+Entretanto, a literatura carece de uma padronização metodológica rigorosa para o \textit{benchmarking} físico dessas cifras em plataformas heterogêneas. Avaliações restritas ao tempo de execução são insuficientes para mapear a interação dos componentes internos do circuito integrado com a rotina criptográfica, evidenciando a necessidade de métricas cientes da arquitetura (\textit{Architecture-Aware Benchmarking}) \cite{Silva_LWC_IoT}.
+
+%rafael, refinei o fechamento do último parágrafo para fortalecer o "gancho" que leva à seção de Motivação. Troquei "estritamente no tempo de execução" por "restritas ao tempo de execução" para evitar advérbios de modo desnecessários.

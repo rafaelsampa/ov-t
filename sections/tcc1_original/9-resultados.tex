@@ -1,0 +1,154 @@
+\section{Resultados}
+\label{sec:resultados}
+
+Esta seção reporta as medições obtidas na placa ESP32-DevKitC (circuito integrado ESP32-D0WDQ6, revisão v3.1) com o \textit{firmware} descrito na Seção~\ref{sec:methodology}. Antes de medir, cada \textit{build} executou no próprio chip os 1.089 vetores de teste oficiais (\textit{Known Answer Tests}) da implementação correspondente, conferindo cifração, decifração e rejeição de \textit{tag} adulterada; todos os \textit{builds} foram aprovados. Salvo indicação contrária, cada valor corresponde ao mínimo de 1.000 execuções a 240\,MHz, com 16 \textit{bytes} de dados associados.
+
+\subsection{Desempenho com \textit{cache} quente}
+
+A Tabela~\ref{tab:desempenho} reúne o custo de cifração das quatro implementações com o código do ASCON na IRAM, condição que elimina a influência do \textit{cache} da \textit{flash} discutida na Seção~\ref{sec:res_memoria}. A ordem se mantém em todos os tamanhos de mensagem: \texttt{esp32}, \texttt{opt64}, \texttt{opt32} e \texttt{ref}, da mais rápida para a mais lenta. Em 1.024 \textit{bytes}, a \texttt{esp32} gasta 37,5\% menos ciclos que a implementação de referência.
+
+\begin{table}[H]
+\caption{Cifração com o código na IRAM, 240\,MHz, 16 \textit{bytes} de dados associados}
+\label{tab:desempenho}
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+ & \multicolumn{2}{c}{16 \textit{bytes}} & \multicolumn{3}{c}{1.024 \textit{bytes}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}
+Implementação & Ciclos & $\mu$s & Ciclos & Ciclos/\textit{byte} & Marginal \\
+\midrule
+\texttt{ref}   & 10.239 & 42,7 & 144.051 & 140,7 & 132,8 \\
+\texttt{opt32} &  8.864 & 36,9 & 104.876 & 102,4 &  95,2 \\
+\texttt{opt64} &  8.190 & 34,1 &  99.477 &  97,1 &  90,6 \\
+\texttt{esp32} &  8.130 & 33,9 &  90.030 &  87,9 &  81,2 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\small{Marginal: custo por \textit{byte} entre 512 e 1.024 \textit{bytes}. Fonte: Elaborada pelo autor (2026).}
+\end{table}
+
+A distância entre as implementações está no custo por bloco: o custo marginal varia de 81,2 a 132,8 ciclos por \textit{byte}, ao passo que a operação sem texto claro custa entre 6.702 e 8.089 ciclos nas quatro. Em mensagens curtas esse custo fixo domina. Com 16 \textit{bytes} de texto claro, a operação vazia já responde por 79\% (\texttt{ref}) a 84\% (\texttt{esp32}) do total, e o custo por \textit{byte} só se aproxima do valor marginal acima de 256 \textit{bytes} (Figura~\ref{fig:cpb_tamanho}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{images/results/fig_cpb_tamanho.pdf}
+    \caption{Ciclos por \textit{byte} da cifração em função do tamanho do texto claro, com o código na IRAM.}
+    \label{fig:cpb_tamanho}
+    \small{Fonte: Elaborada pelo autor (2026).}
+\end{figure}
+
+Bachmann \cite{bachmann2023ascon}, no mesmo modelo de placa e de chip, mede 85,01 ciclos por \textit{byte} para a implementação \texttt{c\_opt64} do Ascon-128a em mensagens de 32\,KB, valor próximo dos 81,2 ciclos por \textit{byte} marginais da \texttt{esp32}. A comparação é aproximada: as implementações não coincidem, aquele trabalho não informa o tamanho dos dados associados, e o Ascon-AEAD128 difere do Ascon-128a na ordem dos \textit{bytes} e nos valores iniciais \cite{nist_ascon_public}.
+
+\subsection{Custo por fase do modo AEAD}
+
+O \textit{firmware} mediu isoladamente as permutações $p_a$ e $p_b$ e uma grade de 25 combinações de 0 a 64 \textit{bytes} de texto claro e de dados associados. Um modelo aditivo, formado por um custo fixo, um custo por bloco de dados associados e um custo por bloco de texto claro, reproduz as 25 medições de cada implementação com erro máximo de 0,56\%. A Tabela~\ref{tab:fases} usa esse modelo para decompor uma cifração com 16 \textit{bytes} de texto claro e 16 de dados associados nas quatro fases da Figura~\ref{fig:aead_etapas}.
+
+\begin{table}[H]
+\caption{Decomposição de uma cifração (16 \textit{bytes} de texto claro e 16 de dados associados), em ciclos, código na IRAM}
+\label{tab:fases}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Implementação & $p_b$ & Inicialização & Dados assoc. & Texto & Finalização & Restante & Total \\
+\midrule
+\texttt{ref}   & 1.298 & 1.903 & 3.297 & 2.150 & 1.903 & 986 & 10.239 \\
+\texttt{opt32} & 1.400 & 2.134 & 2.908 & 1.563 & 2.134 & 125 &  8.864 \\
+\texttt{opt64} & 1.273 & 1.896 & 2.673 & 1.488 & 1.896 & 237 &  8.190 \\
+\texttt{esp32} & 1.273 & 1.877 & 2.707 & 1.317 & 1.877 & 352 &  8.130 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\small{Inicialização e finalização correspondem a uma aplicação de $p_a$ cada. Restante: carga da chave e do \textit{nonce}, separação de domínio, extração da \textit{tag} e chamada da função. Fonte: Elaborada pelo autor (2026).}
+\end{table}
+
+As duas aplicações de $p_a$ respondem por 37\% (\texttt{ref}) a 48\% (\texttt{opt32}) de uma operação desse tamanho. Os dados associados custam mais que o texto claro de mesmo tamanho porque 16 \textit{bytes} de dados associados ocupam dois blocos, um completo e outro só de preenchimento, cada um seguido de $p_b$; já o último bloco do texto claro recebe o preenchimento e segue direto para a finalização, sem $p_b$ \cite{dobraunig2021ascon}. Por rodada, a permutação custa entre 156 (\texttt{esp32}) e 178 ciclos (\texttt{opt32}).
+
+\subsection{Memória de código, \textit{cache} e posição no binário}
+\label{sec:res_memoria}
+
+O ESP32 executa código da \textit{flash} externa por meio de um \textit{cache} de 32\,KB por núcleo, com linhas de 32 \textit{bytes} e associatividade de duas vias \cite{espressif2024esp32}. Com o \textit{cache} quente, \texttt{opt64} e \texttt{esp32} custam o mesmo número de ciclos executando da \textit{flash} ou da IRAM (Figura~\ref{fig:memoria_cache}). No mesmo \textit{build}, \texttt{ref} e \texttt{opt32} custam cerca de 2,1 vezes mais na \textit{flash}, com 21.664 contra 10.239 ciclos na \texttt{ref}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{images/results/fig_memoria_cache.pdf}
+    \caption{Cifração de 16 \textit{bytes} na IRAM e na \textit{flash}, com \textit{cache} quente e frio (escala logarítmica). No \textit{cache} frio, mediana de 200 execuções.}
+    \label{fig:memoria_cache}
+    \small{Fonte: Elaborada pelo autor (2026).}
+\end{figure}
+
+A penalidade depende da posição das funções no binário, e não do código da cifra. Para testar essa hipótese, um \textit{build} auxiliar inseriu $N$ \textit{bytes} de enchimento na seção de código antes de $p_a$ e $p_b$ da \texttt{ref}, deslocando as permutações em relação ao resto do programa (Tabela~\ref{tab:layout}). Como cada via do \textit{cache} tem 16\,KB, o enchimento de 16\,KB reproduz o mapeamento original, e o custo original retorna com diferença de 10 ciclos. A cifração chega a custar 3,1 vezes mais com 4\,KB e 8\,KB de enchimento, enquanto a decifração muda de comportamento de forma independente. Por esse motivo, as comparações entre implementações nas Tabelas~\ref{tab:desempenho} e \ref{tab:fases} usam o código na IRAM.
+
+\begin{table}[H]
+\caption{Efeito do deslocamento das permutações no binário (\texttt{ref}, 16 \textit{bytes} de texto claro e 16 de dados associados, ciclos)}
+\label{tab:layout}
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Enchimento antes de $p_a$ e $p_b$ & Cifração & Decifração \\
+\midrule
+0             & 10.264 & 12.057 \\
+1\,KB         & 30.267 & 10.157 \\
+4\,KB         & 32.163 & 10.157 \\
+8\,KB         & 32.175 & 20.586 \\
+16\,KB        & 10.264 & 12.067 \\
+Código na IRAM & 10.264 & 10.157 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\small{Fonte: Elaborada pelo autor (2026).}
+\end{table}
+
+Com o \textit{cache} frio, condição em que o \textit{firmware} lê 64\,KB da \textit{flash} antes de cada operação, a ordem das implementações se inverte. Cifrar 16 \textit{bytes} custa 554.785 ciclos na \texttt{ref}, 707.407 na \texttt{opt32}, 654.268 na \texttt{opt64} e 50.125 na \texttt{esp32}, respectivamente 31, 43, 41 e 3,2 vezes o custo da mesma implementação na IRAM sob o mesmo procedimento. O custo acompanha o tamanho do código executado: a \texttt{esp32} ocupa 1.192 \textit{bytes}, contra 28.761 a 46.593 das demais (Seção~\ref{sec:res_pegada}), e cada linha buscada na \textit{flash} custa cerca de 967 ciclos a 240\,MHz.
+
+\subsection{Frequência de \textit{clock}}
+
+A Tabela~\ref{tab:clock} repete as medições de \texttt{ref}, \texttt{opt64} e \texttt{esp32} a 160 e 80\,MHz, com a \textit{flash} em modo DIO a 40\,MHz em todos os \textit{builds}. Com o \textit{cache} quente, o número de ciclos não depende do \textit{clock}, com diferenças de no máximo 4 ciclos; o valor da \texttt{ref} a 240\,MHz é a exceção e decorre da penalidade de posição descrita na seção anterior. O tempo de execução, portanto, cai na proporção inversa da frequência.
+
+\begin{table}[H]
+\caption{Cifração de 16 \textit{bytes} em três frequências de \textit{clock}, código na \textit{flash}}
+\label{tab:clock}
+\centering
+\small
+\begin{tabular}{llrrr}
+\toprule
+ & & \textit{Cache} quente & \multicolumn{2}{c}{\textit{Cache} frio} \\
+\cmidrule(lr){3-3}\cmidrule(lr){4-5}
+Implementação & \textit{Clock} & Ciclos & Ciclos & $\mu$s \\
+\midrule
+\texttt{ref}   & 240\,MHz & 21.664* & 554.785 & 2.312 \\
+               & 160\,MHz & 10.235  & 371.645 & 2.323 \\
+               &  80\,MHz & 10.235  & 192.414 & 2.405 \\
+\midrule
+\texttt{opt64} & 240\,MHz &  8.190  & 654.268 & 2.726 \\
+               & 160\,MHz &  8.186  & 436.624 & 2.729 \\
+               &  80\,MHz &  8.186  & 224.182 & 2.802 \\
+\midrule
+\texttt{esp32} & 240\,MHz &  8.130  &  50.125 &   209 \\
+               & 160\,MHz &  8.126  &  35.450 &   222 \\
+               &  80\,MHz &  8.126  &  21.882 &   274 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\small{* Penalidade de posição no binário (Seção~\ref{sec:res_memoria}). \textit{Cache} frio: mediana de 200 execuções. Fonte: Elaborada pelo autor (2026).}
+\end{table}
+
+Com o \textit{cache} frio ocorre o inverso: o número de ciclos cai quase na mesma proporção do \textit{clock}, e o tempo permanece praticamente constante, de 2,31\,ms a 240\,MHz para 2,41\,ms a 80\,MHz na \texttt{ref}. A falta de \textit{cache} é atendida pela \textit{flash}, cujo \textit{clock} não acompanha o da CPU, de modo que cada falta custa um tempo fixo. Subtraindo do tempo com \textit{cache} frio o tempo de computação com \textit{cache} quente, a parcela restante fica estável nas três frequências: cerca de 2,27\,ms na \texttt{ref}, 2,69\,ms na \texttt{opt64} e 0,17\,ms na \texttt{esp32}.
+
+\subsection{Pegada de memória}
+\label{sec:res_pegada}
+
+O código do ASCON, medido pelas funções da cifra no binário, ocupa 1.192 \textit{bytes} na \texttt{esp32}, 28.761 na \texttt{ref}, 43.033 na \texttt{opt64} e 46.593 na \texttt{opt32}. Nenhuma das quatro implementações aloca dados estáticos: as seções de dados inicializados, não inicializados e constantes estão vazias nos objetos da cifra, pois as constantes de rodada são codificadas como operandos imediatos. A pilha usada por uma cifração seguida de uma decifração de 1.024 \textit{bytes} ficou entre 192 e 416 \textit{bytes}. Essa medida, obtida pela marca d'água da pilha da tarefa, variou até 192 \textit{bytes} entre \textit{builds} da mesma implementação, de modo que apenas o limite superior deve ser tomado como referência.
+
+\subsection{Repetibilidade}
+
+As oito configurações de \texttt{ref}, \texttt{opt32}, \texttt{opt64} e \texttt{esp32}, na \textit{flash} e na IRAM, foram medidas em 6 e em 12 de novembro de 2026 com o mesmo \textit{firmware}. Nas 112 linhas resultantes (oito configurações, sete tamanhos, cifração e decifração), o mínimo e a mediana coincidiram exatamente entre as duas datas.
+
+% Vazamento de tempo: aguardando a rodada 5 (teste corrigido).
