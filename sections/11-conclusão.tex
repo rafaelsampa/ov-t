@@ -14,7 +14,7 @@ Este trabalho partiu da pergunta de como estabelecer um \textit{benchmarking} de
     \item \textbf{A medição é estável, repetível e confirmada externamente.} A mediana coincidiu com o mínimo em 173 de 196 pontos, as 112 linhas do cenário base repetiram mínimo e mediana em duas datas, e o osciloscópio confirmou o contador interno com diferença de 5 ciclos.
 \end{itemize}
 
-Esses resultados respondem à pergunta de pesquisa: no ESP32, um número de desempenho do ASCON só é comparável quando acompanhado da memória de execução do código, do estado do \textit{cache}, da frequência e, se o código executa da \textit{flash}, da posição das funções no binário. O mesmo mecanismo condiciona a avaliação de vazamento por canal lateral: no teste de tempo, a expulsão de linhas do \textit{cache} por código externo à cifra produziu valores de $|t|$ entre 850 e 14.000, que seriam lidos como vazamento, efeito ausente na IRAM. A caracterização de desempenho é, assim, condição para que uma futura avaliação por TVLA seja interpretável nessa plataforma.
+Esses resultados respondem à pergunta de pesquisa: no ESP32, um número de desempenho do ASCON só é comparável quando acompanhado da memória de execução do código, do estado do \textit{cache}, da frequência e, se o código executa da \textit{flash}, da posição das funções no binário. O mesmo mecanismo condiciona a avaliação de vazamento por canal lateral: no teste de tempo, a expulsão de linhas do \textit{cache} por código externo à cifra produziu valores de $|t|$ entre 850 e 14.000, que seriam lidos como vazamento, efeito ausente na IRAM.
 
 \subsection{Limitações e trabalhos futuros}
 \label{sec:limitacoes}

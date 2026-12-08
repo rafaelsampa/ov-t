@@ -6,7 +6,7 @@ Esta seção reporta as medições obtidas na bancada descrita na Seção~\ref{s
 \subsection{Resultados}
 \label{sec:res_medicoes}
 
-Todos os \textit{builds} foram aprovados nos 1.089 vetores de teste executados no chip (Seção~\ref{sec:met_impl}). Salvo indicação contrária, cada valor corresponde ao mínimo de 1.000 execuções a 240\,MHz, com 16 \textit{bytes} de dados associados. Nas 196 linhas da rodada final, a mediana coincidiu com o mínimo em 173 e ficou no máximo 0,084\% acima dele nas demais.
+Todos os \textit{builds} foram aprovados nos 1.089 vetores de teste executados no chip (Seção~\ref{sec:met_impl}). Salvo indicação contrária, cada valor corresponde ao mínimo de 1.000 execuções a 240\,MHz, com 16 \textit{bytes} de dados associados. Nos 196 pontos medidos com a versão final do \textit{firmware}, a mediana coincidiu com o mínimo em 173 e ficou no máximo 0,084\% acima dele nas demais.
 
 \subsubsection{Desempenho com \textit{cache} quente}
 
@@ -68,7 +68,7 @@ Implementação & $p_b$ & Inicialização & Dados assoc. & Texto & Finalização
 \end{tabular}
 
 \vspace{2pt}
-\small{Inicialização e finalização correspondem a uma aplicação de $p_a$ cada. Restante: carga da chave e do \textit{nonce}, separação de domínio, extração da \textit{tag} e chamada da função. Fonte: Elaborada pelo autor (2026).}
+\small{Inicialização e finalização correspondem a uma aplicação de $p_a$ cada. Restante: carga da chave e do \textit{nonce}, separação de domínio, extração da \textit{tag} e chamada da função. A coluna $p_b$ traz o custo de uma aplicação isolada da permutação e não entra na soma. Fonte: Elaborada pelo autor (2026).}
 \end{table}
 
 As duas aplicações de $p_a$ respondem por 37\% (\texttt{ref}) a 48\% (\texttt{opt32}) de uma operação desse tamanho. Os dados associados custam mais que o texto claro de mesmo tamanho porque 16 \textit{bytes} de dados associados ocupam dois blocos, um completo e outro só de preenchimento, cada um seguido de $p_b$; já o último bloco do texto claro recebe o preenchimento e segue direto para a finalização, sem $p_b$ \cite{dobraunig2021ascon}. Por rodada, a permutação custa entre 156 (\texttt{esp32}) e 178 ciclos (\texttt{opt32}).
@@ -76,7 +76,7 @@ As duas aplicações de $p_a$ respondem por 37\% (\texttt{ref}) a 48\% (\texttt{
 \subsubsection{Memória de código, \textit{cache} e posição no binário}
 \label{sec:res_memoria}
 
-Com o \textit{cache} quente, \texttt{opt64} e \texttt{esp32} custam o mesmo número de ciclos executando da \textit{flash} ou da IRAM (Figura~\ref{fig:memoria_cache}). No mesmo \textit{build}, \texttt{ref} e \texttt{opt32} custam cerca de 2,1 vezes mais na \textit{flash}, com 21.664 contra 10.239 ciclos na \texttt{ref}. Esse custo adicional, de 11.425 ciclos na \texttt{ref}, é chamado aqui de penalidade da \textit{flash}.
+Com o \textit{cache} quente, \texttt{opt64} e \texttt{esp32} custam o mesmo número de ciclos executando da \textit{flash} ou da IRAM (Figura~\ref{fig:memoria_cache}). No mesmo \textit{build}, \texttt{ref} e \texttt{opt32} custam cerca de 2,1 vezes o valor da IRAM quando executam da \textit{flash}, com 21.664 contra 10.239 ciclos na \texttt{ref}. Esse custo adicional, de 11.425 ciclos na \texttt{ref}, é chamado aqui de penalidade da \textit{flash}.
 
 \begin{figure}[H]
     \centering
@@ -86,7 +86,7 @@ Com o \textit{cache} quente, \texttt{opt64} e \texttt{esp32} custam o mesmo núm
     \small{Fonte: Elaborada pelo autor (2026).}
 \end{figure}
 
-Como o código da cifra é idêntico nos dois casos, a hipótese testada foi que a penalidade viesse de faltas no \textit{cache} provocadas pelo endereço das funções no binário, já que funções que disputam as mesmas posições do \textit{cache} se expulsam mutuamente. Para isso, um \textit{build} auxiliar inseriu $N$ \textit{bytes} de enchimento na seção de código antes de $p_a$ e $p_b$ da \texttt{ref}, deslocando as permutações em relação ao resto do programa (Tabela~\ref{tab:layout}). Por ser outro binário, esse \textit{build} registra para a \texttt{ref} na IRAM 10.264 ciclos, 25 a mais que os da Tabela~\ref{tab:desempenho}. Como cada uma das duas vias do \textit{cache} (Seção~\ref{sec:fund_esp32}) tem 16\,KB, o enchimento de 16\,KB reproduz o mapeamento original, e o custo original retorna com diferença de 10 ciclos. A cifração chega a custar 3,1 vezes mais com 4\,KB e 8\,KB de enchimento, enquanto a decifração muda de comportamento de forma independente. Por esse motivo, as comparações entre implementações nas Tabelas~\ref{tab:desempenho} e \ref{tab:fases} usam o código na IRAM.
+Como o código da cifra é idêntico nos dois casos, a hipótese testada foi que a penalidade viesse de faltas no \textit{cache} provocadas pelo endereço das funções no binário, já que funções que disputam as mesmas posições do \textit{cache} se expulsam mutuamente. Para isso, um \textit{build} auxiliar inseriu $N$ \textit{bytes} de enchimento na seção de código antes de $p_a$ e $p_b$ da \texttt{ref}, deslocando as permutações em relação ao resto do programa (Tabela~\ref{tab:layout}). Por ser outro binário, esse \textit{build} registra para a \texttt{ref} na IRAM 10.264 ciclos, 25 a mais que os da Tabela~\ref{tab:desempenho}. Nesse binário, a \texttt{ref} na \textit{flash} sem enchimento já custa o mesmo que na IRAM, e não os 21.664 ciclos do \textit{build} base: a simples troca de binário removeu a penalidade. Como cada uma das duas vias do \textit{cache} (Seção~\ref{sec:fund_esp32}) tem 16\,KB, o enchimento de 16\,KB reproduz o mapeamento original, e o custo original retorna com diferença de até 10 ciclos. A cifração chega a 3,1 vezes o custo original com 4\,KB e 8\,KB de enchimento, enquanto a decifração muda de comportamento de forma independente. Por esse motivo, as comparações entre implementações nas Tabelas~\ref{tab:desempenho} e \ref{tab:fases} usam o código na IRAM.
 
 \begin{table}[H]
 \caption{Efeito do deslocamento das permutações no binário (\texttt{ref}, 16 \textit{bytes} de texto claro e 16 de dados associados, ciclos)}
@@ -110,7 +110,7 @@ Código na IRAM & 10.264 & 10.157 \\
 \small{Fonte: Elaborada pelo autor (2026).}
 \end{table}
 
-Com o \textit{cache} frio, condição em que o \textit{firmware} lê 64\,KB da \textit{flash} antes de cada operação, a ordem das implementações muda. Cifrar 16 \textit{bytes} custa 554.785 ciclos na \texttt{ref}, 707.407 na \texttt{opt32}, 654.268 na \texttt{opt64} e 50.125 na \texttt{esp32}, respectivamente 31, 43, 41 e 3,2 vezes o custo da mesma implementação na IRAM sob o mesmo procedimento. O custo acompanha o tamanho do código executado: a \texttt{esp32} ocupa 1.192 \textit{bytes}, contra 28.761 a 46.593 das demais (Seção~\ref{sec:res_pegada}), e cada linha buscada na \textit{flash} custa cerca de 967 ciclos a 240\,MHz.
+Com o \textit{cache} frio, condição em que o \textit{firmware} lê 64\,KB da \textit{flash} antes de cada operação, a ordem das implementações muda. Cifrar 16 \textit{bytes} custa 554.785 ciclos na \texttt{ref}, 707.407 na \texttt{opt32}, 654.268 na \texttt{opt64} e 50.125 na \texttt{esp32}, respectivamente 31, 43, 41 e 3,2 vezes o custo da mesma implementação com o código na IRAM sob o mesmo procedimento, de 15.830 ciclos na \texttt{esp32} a 17.939 na \texttt{ref}. O custo acompanha o tamanho do código executado: a \texttt{esp32} ocupa 1.192 \textit{bytes}, contra 28.761 a 46.593 das demais (Seção~\ref{sec:res_pegada}), e cada linha buscada na \textit{flash} custa cerca de 967 ciclos a 240\,MHz.
 
 O teste de vazamento de tempo (Seção~\ref{sec:met_variaveis}) registrou o mesmo mecanismo de forma incidental. Nos \textit{builds} com código na \textit{flash}, apenas a classe aleatória executava o gerador de dados antes da medição, e o gerador expulsava linhas da cifra do \textit{cache}; as diferenças resultantes, em múltiplos de cerca de 1.900 ciclos, produziram valores de $|t|$ entre 850 e 14.000 sem relação com os dados processados. Nos \textit{builds} com código na IRAM, nenhum $|t|$ superou 4,5. A Seção~\ref{sec:lim_tempo} explica por que o teste não é reportado como evidência sobre a cifra.
 

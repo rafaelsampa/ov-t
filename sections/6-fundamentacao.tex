@@ -19,7 +19,7 @@ Os dispositivos da IoMT dividem-se em categorias com perfis de uso e restriçõe
 
 Entre essas categorias, este trabalho adota como cenário de referência os equipamentos clínicos periféricos, como os monitores de leito, segmento em que se inserem as plataformas de propósito geral programáveis. O microcontrolador ESP32 é representativo desse perfil \cite{Silva_LWC_IoT}; os dispositivos vestíveis e implantáveis permanecem na fundamentação como contextualização do domínio, situando-se fora do recorte de avaliação.
 
-Os nós de borda da IoMT operam com recursos limitados. Nos dispositivos vestíveis e implantáveis, a bateria restringe a energia disponível para o processamento; mesmo os equipamentos clínicos periféricos, com mais recursos, permanecem limitados em relação a computadores convencionais \cite{iot_healthcare_assis}. Nesse contexto, a implementação de padrões criptográficos convencionais, como o AES e o SHA-3, leva a soluções inviáveis em recursos de \textit{hardware}, desempenho e energia \cite{Acosta_2017_Power}.
+Os nós de borda da IoMT operam com recursos limitados. Nos dispositivos vestíveis e implantáveis, a bateria restringe a energia disponível para o processamento; mesmo os equipamentos clínicos periféricos, com mais recursos, permanecem limitados em relação a computadores convencionais \cite{iot_healthcare_assis}. Nos dispositivos mais restritos, como etiquetas RFID, nós sensores e cartões inteligentes, a implementação de padrões criptográficos convencionais, como o AES e o SHA-3, leva a soluções inviáveis em recursos de \textit{hardware}, desempenho e energia \cite{Acosta_2017_Power}.
 
 \subsection{Criptografia Leve (LWC) e a Família ASCON}
 
@@ -71,7 +71,7 @@ Os PSC exploram o consumo de energia do \textit{hardware} durante o processament
 Microcontroladores embarcados adotam tecnologia \textit{Complementary Metal-Oxide-Semiconductor} (CMOS), cuja potência dissipada se divide em parcelas estática e dinâmica. A potência dinâmica, que governa o consumo durante a execução de \textit{software}, é formulada pela Equação~\ref{eq:cmos_dyn}, em que $\alpha$ é o fator de atividade (fração temporal de chaveamento), $C_L$ é a capacitância de carga do nó, $V_{DD}$ é a tensão de alimentação e $f$ é a frequência de comutação do \textit{clock} \cite{sanjaya2025applicationspecificpowersidechannelattacks}:
 
 \begin{equation}
-    P_{dinamica} = \alpha \cdot C_L \cdot V_{DD}^2 \cdot f
+    P_{\textrm{dinâmica}} = \alpha \cdot C_L \cdot V_{DD}^2 \cdot f
     \label{eq:cmos_dyn}
 \end{equation}
 
@@ -104,7 +104,7 @@ avaliação, distinguindo os componentes cujo efeito sobre o tempo de execução
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.85\linewidth]{images/arquitetura_reduzida_v2.png}
-    \caption{Arquitetura do sistema em chip (\textit{System on Chip}, SoC) ESP32 considerada no \textit{benchmarking}. Em claro, os elementos tratados como variáveis do experimento: o núcleo que executa a medição, a memória interna, o controlador de \textit{cache}, a \textit{flash} externa e o \textit{clock} da CPU; em escuro, os mantidos fixos: o núcleo das tarefas do sistema e o acelerador criptográfico, desativado.}
+    \caption{Arquitetura do sistema em chip (\textit{System on Chip}, SoC) ESP32 considerada no \textit{benchmarking}. Em claro, os elementos envolvidos na medição ou variados no experimento: o núcleo que executa a medição, a memória interna, o controlador de \textit{cache}, a \textit{flash} externa e o \textit{clock} da CPU; em escuro, os mantidos fixos: o núcleo das tarefas do sistema e o acelerador criptográfico, desativado.}
     \label{fig:arq_esp32}
     \small{Fonte: Elaborada pelo autor (2026).}
 \end{figure}
